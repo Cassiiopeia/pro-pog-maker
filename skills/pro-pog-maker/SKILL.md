@@ -13,12 +13,18 @@ CLI fallback: `pro-pog-maker <command>` (same names; prints JSON). Docs: `docs/a
 
 ## Procedure
 1. **Get the clip location** (file or folder) from the user. Folder → `scan_clips` and let them pick.
-2. `create_project`, then `recommend_music` and `search_music` (mood: montage/kick/phonk/trending). **Show candidates to the human and let them choose**; never pick for them. Offer `fetch_music(url)` or a local file.
+2. `create_project`, then `open_in_ui(project)` so the human's running window lists and opens it (no new window; `ui_running=false` means none is open). Then `recommend_music` and `search_music` (mood: montage/kick/phonk/trending). **Show candidates to the human and let them choose** (`ask_user` with the candidates as options); never pick for them. Offer `fetch_music(url)` or a local file.
 3. `set_fields music.path`, then `auto_edit`. Report style recommendation, length (25–38 s is best), drop sync error.
 4. **Wait for human tweaks** in the UI (volume, trim, length, style). Poll `get_pending_requests`; the UI updates live.
 5. When asked to re-sync: `resync`. Locked (human) values are kept; check `kept_locked`. Then `complete_request`. Use `suggest` for ideas instead of overriding.
 6. `render` (use `preview=true` first), then confirm title/description (`suggest_titles`, `pick_title`, `set_fields upload.*`).
 7. **Ask the human to confirm** before upload. `upload_short` defaults to dry-run + private; public only with `confirm_public=true` after explicit human approval.
+
+## Asking the human
+- `ask_user(question, options, allow_text, project, context)` puts a card in the running window; keep working and collect the answer with `get_answers` or `wait_answer(id, timeout)`.
+- Ask only for key decisions (music, style, title, going public), when the recommendation is weak (close scores, estimated events, several drop candidates), or when it conflicts with a locked value. Otherwise go with the recommendation and tell the human through `suggest` or the activity log.
+- Give each question its `project` and a one-line `context` (why you ask). Questions and answers are logged in the project activity.
+- `asked=false` (no window): ask the same question in your own chat instead.
 
 ## Rules
 - Never overwrite a locked path; use `suggest` or ask. Use `undo` to revert your own mistakes.

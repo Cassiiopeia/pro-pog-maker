@@ -35,7 +35,7 @@ exe에는 **LGPL ffmpeg가 동봉**됩니다(`ffmpeg/` 폴더, LICENSE·소스 �
 claude mcp add pro-pog-maker -- python -m pro_pog_maker.agent.mcp_server
 mkdir -p ~/.claude/skills && cp -r skills/pro-pog-maker ~/.claude/skills/    # 스킬 설치
 ```
-도구·CLI 표, 상태 스키마, 협업 루프: [docs/agent.md](docs/agent.md). 주요 도구: `create_project, recommend_music, auto_edit, set_fields, resync, render, get_pending_requests, suggest, upload_short`.
+도구·CLI 표, 상태 스키마, 협업 루프: [docs/agent.md](docs/agent.md). 주요 도구: `create_project, recommend_music, auto_edit, set_fields, resync, render, open_in_ui, ask_user, get_pending_requests, suggest, upload_short`.
 
 ## 설정
 `%APPDATA%\pro-pog-maker\config.json`: `clips_dir, output_dir, fps, layout, overlay{channel_name,handle,logo_path}, recommend{region,youtube_api_key}`. 게임별 프리셋: `presets/*.json`(챔피언·역할·제목 템플릿) — 같은 폴더(사용자 설정 dir의 `presets/`)에 추가하면 다른 게임도 지원.

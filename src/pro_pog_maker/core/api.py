@@ -11,6 +11,7 @@ from .meta import ClipInfo, read_clip
 from .project import Project
 from .recommend import recommend_style, suggest_titles, default_description
 from .timeline import Timeline, plan_timeline, kill_frame_error
+from . import ui_link
 
 
 # ---------- project lifecycle ----------
@@ -253,3 +254,91 @@ def summary(p: Project) -> dict:
         "pending_requests": p.pending_requests(),
         "open_suggestions": [s for s in p.get("suggestions") if s["status"] == "open"],
     }
+
+
+# ---------- running UI window (see core/ui_link.py) ----------
+ASK_FALLBACK = "no UI window is running: ask the human in your own chat instead"
+WAIT_ANSWER_MAX_SECONDS = 600.0
+UI_HEARTBEAT_INTERVAL_SECONDS = ui_link.HEARTBEAT_INTERVAL_SECONDS
+
+
+def open_in_ui(project: str | Path, should_focus: bool = True, wait_seconds: float = 3.0) -> dict:
+    """List the project in the running window's left panel and, with should_focus, open it there.
+    Without a running window the project is only listed (shown when the window starts)."""
+    path = str(Path(project).resolve())
+    add_ui_project(path, open_project(path).get("name"))
+    is_running = ui_link.is_ui_running()
+    is_opened = False
+    if should_focus and is_running:
+        is_opened = ui_link.wait_open_handled(ui_link.request_open(path), wait_seconds)
+    return {"project": path, "listed": True, "ui_running": is_running, "opened": is_opened}
+
+
+def add_ui_project(project: str | Path, name: str, by: str = "agent") -> list[dict]:
+    return ui_link.add_project(str(Path(project).resolve()), name, by)
+
+
+def list_ui_projects() -> dict:
+    is_running = ui_link.is_ui_running()
+    projects = [x | {"exists": Path(x["path"]).exists()} for x in ui_link.list_projects()]
+    return {"ui_running": is_running, "open_project": ui_link.read_ui_state().get("project") if is_running else "",
+            "projects": projects}
+
+
+def _log_to_project(project: str, line: str):
+    if project and Path(project).exists():
+        p = open_project(project)
+        p.log(line)
+        p.save()
+
+
+def ask_user(question: str, options: list[str] | None = None, allows_text: bool = True, project: str = "",
+             context: str = "") -> dict:
+    """Show a question card in the running window. Without a window nothing is stored and the caller
+    gets ui_running=false (ask in the agent's own chat)."""
+    if not ui_link.is_ui_running():
+        return {"asked": False, "ui_running": False, "fallback": ASK_FALLBACK}
+    project = str(Path(project).resolve()) if project else ""
+    card = ui_link.add_question(question, options or [], allows_text, project, context)
+    _log_to_project(project, f"[question] {question}")
+    return {"asked": True, "ui_running": True, "question": card}
+
+
+def answer_question(question_id: str, answer: str) -> dict:
+    card = ui_link.answer_question(question_id, answer)
+    _log_to_project(card["project"], f"[answer] {card['question']} -> {answer}")
+    return card
+
+
+def get_answers(question_ids: list[str] | None = None) -> dict:
+    cards = [q for q in ui_link.list_questions() if not question_ids or q["id"] in question_ids]
+    return {"answered": [q for q in cards if q["status"] == "answered"],
+            "pending": [q for q in cards if q["status"] == "pending"]}
+
+
+def wait_answer(question_id: str, timeout_seconds: float = 60.0) -> dict:
+    """Block until the human answers or the timeout passes (status stays pending)."""
+    return ui_link.wait_answer(question_id, min(max(timeout_seconds, 0.0), WAIT_ANSWER_MAX_SECONDS))
+
+
+def pending_questions() -> list[dict]:
+    return ui_link.list_questions("pending")
+
+
+def ui_heartbeat(project: str | None, handled_open_id: str | None) -> None:
+    ui_link.write_heartbeat(project, handled_open_id)
+
+
+def ui_closed() -> None:
+    ui_link.mark_ui_closed()
+
+
+def take_open_request(handled_open_id: str | None) -> dict | None:
+    """The newest open request the window has not handled yet, or None."""
+    request = ui_link.read_open_request()
+    return request if request and request.get("id") != handled_open_id else None
+
+
+def ui_link_signature() -> tuple[float, float]:
+    """Changes when the project list or the questions change (the window redraws those panels)."""
+    return ui_link.link_mtime(ui_link.PROJECTS_FILE), ui_link.link_mtime(ui_link.QUESTIONS_FILE)

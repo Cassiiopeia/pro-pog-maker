@@ -8,9 +8,10 @@ from pro_pog_maker.core import api  # noqa: E402
 
 TOOLS = ["analyze_clip", "analyze_music", "analyze_track", "apply_metadata", "ask_user", "auto_edit", "complete_request",
          "create_project", "fetch_music", "get_answers", "get_history", "get_pending_requests", "get_project",
-         "get_timeline", "list_ui_projects", "lock", "metadata_prompt", "open_in_ui", "pick_title", "recommend_music",
+         "get_timeline", "list_ui_projects", "lock", "metadata_prompt", "open_in_ui", "pick_title", "recommend_clips", "recommend_music",
          "render", "resync", "scan_clips", "search_music", "set_fields", "suggest", "suggest_titles", "undo",
-         "upload_short", "wait_answer"]
+         "upload_short", "wait_answer", "youtube_connect",
+         "youtube_status"]
 
 
 @pytest.fixture

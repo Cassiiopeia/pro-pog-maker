@@ -21,3 +21,14 @@ def register_publish_tools(mcp: MCPServer) -> None:
         """YouTube upload. Default dry_run only builds the request body. privacy defaults to private; public needs confirm_public=true from the human."""
         return api.upload_short(api.open_project(project), privacy=privacy or None, publish_at=publish_at or None,
                                 confirm_public=confirm_public, dry_run=dry_run)
+
+    @tool
+    def youtube_status() -> dict:
+        """YouTube connection: ready (app has its OAuth client), connected, channel_title. setup_hint says what to do when not ready."""
+        return api.youtube_status()
+
+    @tool
+    def youtube_connect() -> dict:
+        """Open the browser on this PC so the human picks a Google account and allows access; waits up to 5 minutes.
+        Tell the human first: a browser window opens, choose your YouTube account and press Allow."""
+        return api.connect_youtube(open_browser=True)

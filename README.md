@@ -32,7 +32,7 @@ pro-pog-maker demo-music demo.wav                           # copyright-free tes
 ### What it does
 - Reads KILL/DEATH events and the trigger from GG Moments metadata; without tags it estimates the highlight from the audio.
 - Detects beats and drops (librosa) and puts the anchor kill on the drop beat. Three styles: **A** drop sync, **B** near-death comeback, **C** speed-ramp POG.
-- Suggests style, length (25–38 s works best) and titles; recommends trending songs; uploads to YouTube as **private** by default.
+- Suggests style, length (25–38 s works best) and titles; recommends trending songs; connects to YouTube with one button and uploads as **private** by default.
 - Human edits are locked: agent re-syncs never overwrite them. History, undo, request queue and suggestion cards connect you and the agent.
 
 ### How it works
@@ -74,7 +74,7 @@ Chart APIs give no audio, so drop position and "shorts fit" appear after a song 
 - 채널 표기는 연결한 YouTube 채널의 이름·@핸들을 자동으로 씁니다. 연결 전에는 채널 표기를 그리지 않습니다.
 - 음원: 차트 추천 + 용도별 검색(매드무비/킥/phonk/유행), 분석 후 `kick_strength`·`shorts_fit`.
 - 잠금·변경 이력·되돌리기·요청 큐·제안 카드·에이전트 질문 카드: 사람 보정은 에이전트가 덮어쓰지 않습니다.
-- YouTube 업로드는 기본 비공개(private).
+- YouTube는 앱에서 버튼 한 번으로 연결하고, 업로드는 기본 비공개(private).
 
 ![에이전트 화면](docs/screenshots/ui_agent.png)
 

@@ -14,7 +14,7 @@ from ..config import load_config, preset_for_game, save_config
 from .clip_folder import detect_clips_dir
 from .meta import ClipInfo, read_clip
 from .project import LockedError, Project  # noqa: F401  (LockedError: re-export)
-from .recommend import recommend_style, suggest_titles, default_description
+from .recommend import clip_score, recommend_style, suggest_titles, default_description
 from .timeline import Timeline, plan_timeline, kill_frame_error
 from . import ui_link
 
@@ -396,6 +396,25 @@ def scan_clips(folder: str | None, game: str | None = None, events_only: bool = 
              "events": [(e.type, round(e.t, 1)) for e in c.events]} for c in clips]
 
 
+def rank_clips(clips: list[ClipInfo]) -> list[tuple[ClipInfo, dict]]:
+    """(clip, clip_score) best first; ties -> more kills, then newer."""
+    scored = [(c, clip_score(c)) for c in clips]
+    return sorted(scored, key=lambda x: (x[1]["score"], len(x[0].kills), x[0].date), reverse=True)
+
+
+def recommend_clips(folder: str | None = None, limit: int = 10, game: str | None = None,
+                    recursive: bool = False) -> list[dict]:
+    """The most shorts-worthy clips with events (folder None: clips_dir()), with score, reasons and style."""
+    clips = find_clips(folder, game=game, events_only=True, recursive=recursive)
+    out = []
+    for clip, score in rank_clips(clips)[:limit]:
+        style = recommend_style(clip)
+        out.append({"path": clip.path, "date": clip.date, "duration": round(clip.duration, 1), "trigger": clip.trigger,
+                    "score": score["score"], "reasons": score["reasons"], "style": style["style"],
+                    "style_name": style["name"], "events": [(e.type, round(e.t, 1)) for e in clip.events]})
+    return out
+
+
 def probe_clip(path: str) -> dict:
     return read_clip(path).to_dict()
 
@@ -438,6 +457,23 @@ def make_demo_music(out_path: str) -> float:
     """Write the synthetic build-up + drop track; returns the drop time in seconds."""
     from ..music.synth import make_demo_track
     return make_demo_track(out_path)
+
+
+def youtube_status() -> dict:
+    """ready (OAuth client present), connected, channel_title; setup_hint when not ready."""
+    from ..agent.youtube_auth import youtube_status as read_status
+    return read_status()
+
+
+def connect_youtube(open_browser: bool = True) -> dict:
+    """Opens the browser for Google account pick + consent and waits for it (up to 5 minutes)."""
+    from ..agent.youtube_auth import connect_youtube as run_connect
+    return run_connect(open_browser=open_browser)
+
+
+def disconnect_youtube() -> dict:
+    from ..agent.youtube_auth import disconnect_youtube as run_disconnect
+    return run_disconnect()
 
 
 def upload_short(p: Project, privacy: str | None = None, publish_at: str | None = None, confirm_public: bool = False,

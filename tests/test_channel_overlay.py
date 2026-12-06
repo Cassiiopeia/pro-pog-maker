@@ -4,7 +4,7 @@ import warnings
 import pytest
 
 from pro_pog_maker import config
-from pro_pog_maker.agent import upload
+from pro_pog_maker.agent import youtube_auth
 
 
 class FakeChannels:
@@ -36,13 +36,13 @@ def test_no_channel_is_hardcoded_by_default():
 
 
 def test_connected_channel_reads_name_and_handle():
-    assert upload.connected_channel(FakeChannels(CHANNEL)) == {
+    assert youtube_auth.connected_channel(FakeChannels(CHANNEL)) == {
         "channel_name": "Test Channel", "handle": "youtube.com/@testchannel", "channel_id": "UC123"}
-    assert upload.connected_channel(FakeChannels([])) is None
+    assert youtube_auth.connected_channel(FakeChannels([])) is None
 
 
 def test_connecting_fills_empty_overlay_defaults():
-    upload.remember_connected_channel(service=FakeChannels(CHANNEL))
+    youtube_auth.remember_connected_channel(service=FakeChannels(CHANNEL))
     cfg = config.load_config()
     assert cfg["overlay"]["channel_name"] == "Test Channel"
     assert cfg["overlay"]["handle"] == "youtube.com/@testchannel"
@@ -53,7 +53,7 @@ def test_connecting_never_overwrites_values_the_user_has():
     cfg = config.load_config()
     cfg["overlay"].update(channel_name="Mine", handle="youtube.com/@mine")
     config.save_config(cfg)
-    assert upload.remember_connected_channel(service=FakeChannels(CHANNEL)) is None
+    youtube_auth.remember_connected_channel(service=FakeChannels(CHANNEL))
     assert config.load_config()["overlay"]["handle"] == "youtube.com/@mine"
 
 
@@ -63,7 +63,7 @@ def test_a_failing_channel_lookup_only_warns():
             raise RuntimeError("insufficient scope")
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        assert upload.remember_connected_channel(service=Broken()) is None
+        assert youtube_auth.remember_connected_channel(service=Broken()) is None
     assert any("could not read the connected YouTube channel" in str(w.message) for w in caught)
 
 

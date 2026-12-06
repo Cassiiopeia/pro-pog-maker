@@ -28,6 +28,8 @@ COLORS = {
     "on_accent": "#ffffff",
     "lock": "#f5b941",
     "danger": "#f43f5e",
+    "success": "#10b981",
+    "warning": "#f59e0b",
     "video": "#000000",
 }
 SPACING = {"xs": 4, "sm": 8, "md": 12, "lg": 16}
@@ -75,6 +77,9 @@ QPushButton#icon:hover {{ background:{surface_hover}; }}
 QToolButton {{ background:transparent; border:none; padding:2px; }}
 QToolButton:hover {{ background:{surface_hover}; border-radius:6px; }}
 QLabel#muted {{ color:{text_muted}; }}
+QLabel#success {{ color:{success}; }}
+QLabel#warning {{ color:{warning}; }}
+QLabel#danger {{ color:{danger}; }}
 QLabel#section {{ color:{text_muted}; font-weight:600; }}
 QLabel#emptyTitle {{ color:{text_secondary}; font-weight:600; }}
 QFrame#emptyState {{ border:1px dashed {line_strong}; border-radius:{r_control}px; background:transparent; }}

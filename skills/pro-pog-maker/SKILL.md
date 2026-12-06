@@ -11,6 +11,11 @@ Human decides (music, style, title, going public); agent does everything else. S
 MCP: `claude mcp add pro-pog-maker -- python -m pro_pog_maker.agent.mcp_server`
 CLI fallback: `pro-pog-maker <command>` (same names; prints JSON). Docs: `docs/agent.md`.
 
+## YouTube connection
+The user never handles JSON files or the Google Cloud Console.
+- `youtube_status` (CLI `auth youtube --status`). `connected` → done. `ready` and not connected → `youtube_connect` (CLI `auth youtube`): tell the human in one line "a browser opens: pick your YouTube account and press Allow (Continue on the unverified-app warning)".
+- `ready: false` (no OAuth client in this build or config dir) → **you** set it up by driving the browser, following `scripts/setup_youtube_oauth.md`. Ask the human only for what only a human can do (Google sign-in, 2-step code, terms, account pick), one line each, at that moment. Never take their password or codes; never print the client secret.
+
 ## Procedure
 1. **Get the clip location** (file or folder) from the user. Folder → `recommend_clips` (ranked, with reasons) and let them pick.
 2. `create_project`, then `open_in_ui(project)` so the human's running window lists and opens it (no new window; `ui_running=false` means none is open). Then `recommend_music` and `search_music` (mood: montage/kick/phonk/trending). **Show candidates to the human and let them choose** (`ask_user` with the candidates as options); never pick for them. Offer `fetch_music(url)` or a local file.
@@ -29,4 +34,4 @@ CLI fallback: `pro-pog-maker <command>` (same names; prints JSON). Docs: `docs/a
 ## Rules
 - Never overwrite a locked path; use `suggest` or ask. Use `undo` to revert your own mistakes.
 - Never download or bundle copyrighted music unprompted; only a track the human chose.
-- Never print or store OAuth tokens.
+- Never print or store OAuth tokens or the OAuth client secret (they live only in the config dir and the Actions secret).

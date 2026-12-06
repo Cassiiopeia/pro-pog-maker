@@ -14,6 +14,7 @@ from ..core.meta import ClipInfo
 from .icons import icon
 from .theme import COLORS
 from .widgets import BusyBanner, EmptyState, Worker
+from .youtube_connect_widget import YouTubeConnectWidget
 
 NEWEST_CLIPS_SHOWN = 80
 NO_CLIPS_FOLDER_HINT = "클립 폴더를 찾지 못했습니다. '폴더 열기'로 GG 클립 폴더를 고르거나 창에 끌어다 놓으세요"
@@ -74,6 +75,8 @@ class ClipPanel(QWidget):
         nb.setObjectName("primary")
         nb.clicked.connect(lambda: self.clip_list.currentItem() and win.new_from_clip(self.clip_list.currentItem().data(Qt.UserRole)))
         lv.addWidget(nb)
+        self.youtube = YouTubeConnectWidget()
+        lv.addWidget(self.youtube)
 
     def refresh_projects(self, current_path: str):
         """current_path: the project open in the window ('' when none), marked with the play icon."""

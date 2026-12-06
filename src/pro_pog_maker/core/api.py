@@ -459,6 +459,23 @@ def make_demo_music(out_path: str) -> float:
     return make_demo_track(out_path)
 
 
+def youtube_status() -> dict:
+    """ready (OAuth client present), connected, channel_title; setup_hint when not ready."""
+    from ..agent.youtube_auth import youtube_status as read_status
+    return read_status()
+
+
+def connect_youtube(open_browser: bool = True) -> dict:
+    """Opens the browser for Google account pick + consent and waits for it (up to 5 minutes)."""
+    from ..agent.youtube_auth import connect_youtube as run_connect
+    return run_connect(open_browser=open_browser)
+
+
+def disconnect_youtube() -> dict:
+    from ..agent.youtube_auth import disconnect_youtube as run_disconnect
+    return run_disconnect()
+
+
 def upload_short(p: Project, privacy: str | None = None, publish_at: str | None = None, confirm_public: bool = False,
                  dry_run: bool = True) -> dict:
     from ..agent.upload import upload

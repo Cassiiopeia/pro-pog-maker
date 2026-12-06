@@ -18,7 +18,7 @@ DEFAULT_CONFIG = {
     "encoder": "",           # empty -> auto: libx264 > libopenh264 (bundled LGPL ffmpeg) > h264_mf/nvenc/qsv/amf
     "overlay": {
         "enabled": True,
-        "channel_name": "",     # filled from the connected YouTube channel (agent/upload.py)
+        "channel_name": "",     # filled from the connected YouTube channel (agent/youtube_auth.py)
         "handle": "",
         "logo_path": "",
         "template": "owner",

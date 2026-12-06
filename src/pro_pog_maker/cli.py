@@ -83,6 +83,11 @@ def main(argv=None):
     s.add_argument("--go", action="store_true", help="really upload (needs OAuth)")
     s.add_argument("--privacy", choices=["private", "unlisted", "public"]); s.add_argument("--publish-at")
     s.add_argument("--yes-public", action="store_true")
+    s = sub.add_parser("auth", help="connect a YouTube account (browser sign-in, no files to set up)")
+    s.add_argument("service", choices=["youtube"])
+    s.add_argument("--status", action="store_true", help="only show the connection state")
+    s.add_argument("--disconnect", action="store_true", help="revoke and forget the connected account")
+    s.add_argument("--no-browser", action="store_true", help="print the sign-in URL to stderr instead of opening a browser")
 
     s = sub.add_parser("recommend-music", help="trending track candidates")
     s.add_argument("--limit", type=int, default=10); s.add_argument("--region"); s.add_argument("--resolve", action="store_true")
@@ -179,6 +184,13 @@ def _run(a) -> int:
     elif c == "upload":
         _out(api.upload_short(_proj(a), privacy=a.privacy, publish_at=a.publish_at, confirm_public=a.yes_public,
                               dry_run=not a.go))
+    elif c == "auth":
+        if a.status:
+            _out(api.youtube_status())
+        elif a.disconnect:
+            _out(api.disconnect_youtube())
+        else:
+            _out(api.connect_youtube(open_browser=not a.no_browser))
     elif c == "recommend-music":
         _out(api.recommend_music(a.limit, a.region, resolve_urls=a.resolve, analyze_top=a.analyze_top))
     elif c == "search-music":

@@ -40,4 +40,5 @@ dist/
 client_secret*.json
 token*.json
 credentials*.json
+oauth_client*.json
 *.pogproject.json

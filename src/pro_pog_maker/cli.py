@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 from .core import api
-from .core.project import Project, LockedError
 
 
 def _out(obj):
@@ -21,7 +20,7 @@ def _val(s: str):
         return s
 
 
-def _proj(a) -> Project:
+def _proj(a) -> api.Project:
     return api.open_project(a.project)
 
 
@@ -90,7 +89,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     try:
         return _run(a)
-    except LockedError as e:
+    except api.LockedError as e:
         _out({"error": "locked", "detail": str(e)})
         return 3
     except Exception as e:
@@ -104,51 +103,37 @@ def _run(a) -> int:
         proj = Path(a.project or (Path(a.clip).with_suffix("").name + ".pogproject.json"))
         p = api.create_project(proj, a.clip, a.music, a.style)
         if a.length:
-            p.set("length_sec", a.length, actor="agent")
+            api.set_fields(p, {"length_sec": a.length})
         res = api.auto_edit(p)
         out = None
         if not a.no_render:
             out = api.render(p, preview=a.preview, out_path=a.out)
         _out({"project": str(proj), "render": out, "state": res["state"], "sync": api.sync_report(p)})
     elif c == "scan":
-        from .core.scan import scan_folder
-        cl = scan_folder(a.folder, recursive=a.recursive, game=a.game, with_events_only=a.events_only, limit=a.limit)
-        _out([{"path": x.path, "game": x.game, "date": x.date, "duration": round(x.duration, 1), "trigger": x.trigger,
-               "events": [(e.type, round(e.t, 1)) for e in x.events]} for x in cl])
+        _out(api.scan_clips(a.folder, game=a.game, events_only=a.events_only, limit=a.limit, recursive=a.recursive))
     elif c == "probe":
-        from .core.meta import read_clip
-        _out(read_clip(a.clip).to_dict())
+        _out(api.probe_clip(a.clip))
     elif c == "new":
         p = api.create_project(a.project, a.clip, a.music, a.style)
         _out(api.summary(p))
     elif c == "show":
         _out(api.summary(_proj(a)))
     elif c == "set":
-        p = _proj(a)
-        ch = {}
-        for kv in a.assign:
-            k, v = kv.split("=", 1)
-            ch[k] = _val(v)
-        r = p.set_many(ch, actor=a.actor, force=a.force)
-        p.save()
-        _out(r)
+        changes = dict(assignment.split("=", 1) for assignment in a.assign)
+        _out(api.set_fields(_proj(a), {path: _val(value) for path, value in changes.items()}, actor=a.actor,
+                            force=a.force))
     elif c in ("lock", "unlock"):
-        p = _proj(a)
-        getattr(p, c)(a.path)
-        p.data["revision"] += 1
-        p.save()
-        _out({"locks": p.get("locks")})
+        _out(api.set_lock(_proj(a), a.path, is_locked=c == "lock"))
     elif c == "analyze-clip":
         p = _proj(a); _out(api.analyze_clip(p))
     elif c == "analyze-music":
-        p = _proj(a); m = api.analyze_music_file(p, force=True)
-        _out({k: m.get(k) for k in ("path", "duration", "tempo", "drops", "kick_strength", "shorts_fit")} | {"beats": len(m["beats"])})
+        _out(api.music_summary(_proj(a)))
     elif c == "auto":
         p = _proj(a); _out(api.auto_edit(p))
     elif c == "resync":
         p = _proj(a); _out(api.resync(p, a.drop_index))
     elif c == "timeline":
-        p = _proj(a); api.plan(p); p.save(); _out(api.sync_report(p))
+        _out(api.timeline_report(_proj(a)))
     elif c == "titles":
         p = _proj(a); _out(p.get("title.candidates"))
     elif c == "pick-title":
@@ -156,33 +141,28 @@ def _run(a) -> int:
     elif c == "render":
         p = _proj(a); _out({"output": api.render(p, preview=a.preview, out_path=a.out)})
     elif c == "undo":
-        p = _proj(a); h = p.undo(a.id); p.save(); _out(h)
+        _out(api.undo(_proj(a), a.id))
     elif c == "request":
-        p = _proj(a); r = p.add_request(a.text); p.save(); _out(r)
+        _out(api.add_request(_proj(a), a.text))
     elif c == "requests":
-        p = _proj(a); _out(p.pending_requests())
+        _out(api.pending_requests(_proj(a)))
     elif c == "complete-request":
-        p = _proj(a); r = p.complete_request(a.id, a.result); p.save(); _out(r)
+        _out(api.complete_request(_proj(a), a.id, a.result))
     elif c == "suggest":
-        p = _proj(a); r = p.add_suggestion(a.text, json.loads(a.patch) if a.patch else None); p.save(); _out(r)
+        _out(api.add_suggestion(_proj(a), a.text, json.loads(a.patch) if a.patch else None))
     elif c == "resolve-suggestion":
-        p = _proj(a); r = p.resolve_suggestion(a.id, not a.reject); p.save(); _out(r)
+        _out(api.resolve_suggestion(_proj(a), a.id, is_accepted=not a.reject))
     elif c == "upload":
-        from .agent.upload import upload
-        p = _proj(a)
-        _out(upload(p, privacy=a.privacy, publish_at=a.publish_at, confirm_public=a.yes_public, dry_run=not a.go))
+        _out(api.upload_short(_proj(a), privacy=a.privacy, publish_at=a.publish_at, confirm_public=a.yes_public,
+                              dry_run=not a.go))
     elif c == "recommend-music":
-        from .music.recommend import recommend_music
-        _out(recommend_music(a.limit, a.region, resolve_urls=a.resolve))
+        _out(api.recommend_music(a.limit, a.region, resolve_urls=a.resolve))
     elif c == "search-music":
-        from .music.recommend import search_music
-        _out(search_music(a.query, a.mood, a.limit))
+        _out(api.search_music(a.query, a.mood, a.limit))
     elif c == "fetch-music":
-        from .music.recommend import fetch_music
-        _out({"path": fetch_music(a.url)})
+        _out({"path": api.fetch_music(a.url)})
     elif c == "demo-music":
-        from .music.synth import make_demo_track
-        _out({"path": a.out, "drop_time": make_demo_track(a.out)})
+        _out({"path": a.out, "drop_time": api.make_demo_music(a.out)})
     elif c == "ui":
         from .ui.app import main as ui_main
         return ui_main([a.project] if a.project else [])

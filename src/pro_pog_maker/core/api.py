@@ -1,4 +1,7 @@
-"""Core operations on a project. UI, CLI and the MCP server all call these (and nothing else)."""
+"""Core operations on a project. UI, CLI and the MCP server all call these (and nothing else).
+
+CLI and MCP import only this module: LockedError is re-exported for their error handling.
+"""
 from __future__ import annotations
 
 import os
@@ -8,7 +11,7 @@ from typing import Callable
 
 from ..config import load_config, preset_for_game
 from .meta import ClipInfo, read_clip
-from .project import Project
+from .project import LockedError, Project  # noqa: F401  (LockedError: re-export)
 from .recommend import recommend_style, suggest_titles, default_description
 from .timeline import Timeline, plan_timeline, kill_frame_error
 
@@ -79,6 +82,13 @@ def analyze_music_file(p: Project, force: bool = False) -> dict:
     return a
 
 
+def music_summary(p: Project) -> dict:
+    """Re-analyse music.path and return what an agent needs (beat list reduced to a count)."""
+    analysis = analyze_music_file(p, force=True)
+    keys = ("path", "duration", "tempo", "drops", "kick_strength", "shorts_fit")
+    return {key: analysis.get(key) for key in keys} | {"beats": len(analysis["beats"])}
+
+
 # ---------- timeline ----------
 def plan(p: Project) -> Timeline:
     clip = clip_info(p)
@@ -93,6 +103,13 @@ def plan(p: Project) -> Timeline:
     )
     p.set_derived("analysis.timeline", tl.to_dict())
     return tl
+
+
+def timeline_report(p: Project) -> dict:
+    """Plan from the current state, save, and report segments and the kill-vs-drop error."""
+    plan(p)
+    p.save()
+    return sync_report(p)
 
 
 def sync_report(p: Project) -> dict:
@@ -131,7 +148,7 @@ def auto_edit(p: Project, actor: str = "agent") -> dict:
     else:
         notes.append("no music yet: pick one (recommend_music / set music.path) then call auto_edit or resync")
     _ensure_upload_meta(p, clip)
-    p.data["revision"] += 1
+    p.bump_revision()
     p.save()
     return {"style_reco": reco, "notes": notes, "state": summary(p)}
 
@@ -145,7 +162,7 @@ def resync(p: Project, drop_index: int | None = None) -> dict:
     rep = sync_report(p)
     kept = [l for l in p.data["locks"]]
     p.log(f"resync: kept human values {kept}; drop {rep['drop_music_time']}s, kill/drop error {rep['kill_vs_drop_error_sec']}s")
-    p.data["revision"] += 1
+    p.bump_revision()
     p.save()
     return {"sync": rep, "kept_locked": kept}
 
@@ -215,6 +232,99 @@ def render(p: Project, preview: bool = False, out_path: str | None = None,
     p.log(f"{'preview' if preview else 'render'} -> {out_path}")
     p.save()
     return out_path
+
+
+# ---------- edits and human/agent collaboration ----------
+def set_fields(p: Project, changes: dict, actor: str = "agent", force: bool = False) -> dict:
+    """Apply {dotted.path: value}; paths locked by the human are skipped for agents and reported."""
+    result = p.set_many(changes, actor=actor, force=force)
+    p.save()
+    return result
+
+
+def set_lock(p: Project, path: str, is_locked: bool = True) -> dict:
+    (p.lock if is_locked else p.unlock)(path)
+    p.bump_revision()
+    p.save()
+    return {"locks": p.get("locks")}
+
+
+def undo(p: Project, history_id: str | None = None) -> dict:
+    entry = p.undo(history_id)
+    p.save()
+    return entry
+
+
+def recent_history(p: Project, limit: int = 20) -> list[dict]:
+    return p.get("history")[-limit:]
+
+
+def add_request(p: Project, text: str) -> dict:
+    request = p.add_request(text)
+    p.save()
+    return request
+
+
+def pending_requests(p: Project) -> list[dict]:
+    return p.pending_requests()
+
+
+def complete_request(p: Project, request_id: str, result: str = "", status: str = "done") -> dict:
+    request = p.complete_request(request_id, result, status)
+    p.save()
+    return request
+
+
+def add_suggestion(p: Project, text: str, patch: dict | None = None) -> dict:
+    suggestion = p.add_suggestion(text, patch)
+    p.save()
+    return suggestion
+
+
+def resolve_suggestion(p: Project, suggestion_id: str, is_accepted: bool) -> dict:
+    suggestion = p.resolve_suggestion(suggestion_id, is_accepted)
+    p.save()
+    return suggestion
+
+
+# ---------- clips and music outside a project ----------
+def scan_clips(folder: str, game: str | None = None, events_only: bool = False, limit: int | None = None,
+               recursive: bool = False) -> list[dict]:
+    from .scan import scan_folder
+    clips = scan_folder(folder, recursive=recursive, game=game, with_events_only=events_only, limit=limit)
+    return [{"path": c.path, "game": c.game, "date": c.date, "duration": round(c.duration, 1), "trigger": c.trigger,
+             "events": [(e.type, round(e.t, 1)) for e in c.events]} for c in clips]
+
+
+def probe_clip(path: str) -> dict:
+    return read_clip(path).to_dict()
+
+
+def recommend_music(limit: int = 10, region: str | None = None, resolve_urls: bool = False) -> dict:
+    from ..music.recommend import recommend_music as recommend
+    return recommend(limit, region, resolve_urls=resolve_urls)
+
+
+def search_music(query: str = "", mood: str = "montage", limit: int = 10) -> dict:
+    from ..music.recommend import search_music as search
+    return search(query, mood, limit)
+
+
+def fetch_music(url: str) -> str:
+    from ..music.recommend import fetch_music as fetch
+    return fetch(url)
+
+
+def make_demo_music(out_path: str) -> float:
+    """Write the synthetic build-up + drop track; returns the drop time in seconds."""
+    from ..music.synth import make_demo_track
+    return make_demo_track(out_path)
+
+
+def upload_short(p: Project, privacy: str | None = None, publish_at: str | None = None, confirm_public: bool = False,
+                 dry_run: bool = True) -> dict:
+    from ..agent.upload import upload
+    return upload(p, privacy=privacy, publish_at=publish_at, confirm_public=confirm_public, dry_run=dry_run)
 
 
 # ---------- views ----------

@@ -130,6 +130,10 @@ class Project:
     def unlock(self, path: str):
         self.data["locks"] = [l for l in self.data["locks"] if not (l == path or l.startswith(path + "."))]
 
+    def bump_revision(self):
+        """Mark a change made outside set()/set_many() (locks, multi-step operations) so watchers reload."""
+        self.data["revision"] += 1
+
     # ---------- mutation ----------
     def set(self, path: str, value, actor: str = "agent", record: bool = True, force: bool = False,
             summary: str | None = None) -> dict:

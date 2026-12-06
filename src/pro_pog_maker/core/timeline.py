@@ -17,6 +17,10 @@ from .meta import ClipInfo
 HOOK_BEATS = 2
 REWIND_BEATS = 1
 MIN_SHORT, MAX_SHORT = 12.0, 59.0
+TAIL_MIN_SPEED = 0.75          # slowest playback used to stretch the footage after the kill
+REPLAY_MAX_SEC = 6.0           # longest slow replay appended when that footage runs out
+PRE_DROP_MAX_SEC = 22.0        # longest build-up when the tail cannot fill length_sec
+SHORTER_THAN_ASKED_SEC = 2.0   # total this much under length_sec gets a note
 
 
 @dataclass
@@ -115,7 +119,8 @@ def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: 
     danger = find_danger(clip, anc) if style == "B" else None
 
     j = _pick_drop_beat(B, drops, drop_index, drop_time, hook_beats + rewind_beats + 3, notes)
-    n, speed_b = _fit_pre_drop(P, length_sec, j, k - ts, hook_beats + rewind_beats, notes)
+    pre_target = _pre_drop_target(length_sec, k, te)
+    n, speed_b = _fit_pre_drop(P, pre_target, j, k - ts, hook_beats + rewind_beats, notes)
     grid = _BeatGrid(B, int(j - n))
     drop_out = grid.out_at(j)
 
@@ -126,6 +131,9 @@ def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: 
     _add_tail(segs, style, grid, j, k, ts, te, drop_out, length_sec, P, music_duration, notes)
 
     total = _place_segments(segs)
+    if total < length_sec - SHORTER_THAN_ASKED_SEC:
+        notes.append(f"total {total:.1f}s is shorter than length_sec {length_sec:.0f}s: "
+                     "not enough music before the drop or footage around the kill")
     last_beat = min(len(B), _nearest(B, grid.music_start + total) + 1)
     beats_out = [round(grid.out_at(i), 4) for i in range(grid.start_index, last_beat)]
     return Timeline(style=style, segments=segs, total=total, music_start=round(grid.music_start, 4),
@@ -168,10 +176,21 @@ def _pick_drop_beat(B: np.ndarray, drops: list[dict], drop_index: int, drop_time
     raise PlanError("every drop is too close to the start of the music (need >= 6 beats before it)")
 
 
-def _fit_pre_drop(P: float, length_sec: float, j: int, source_before_kill: float, intro_beats: int,
+def _pre_drop_target(length_sec: float, k: float, te: float) -> float:
+    """Seconds before the drop: about a third of the short, more when the footage after the kill (k) is too short
+    to fill the rest even slowed down and with a replay."""
+    target = min(max(length_sec * 0.36, 6.0), 14.0)
+    tail_capacity = max(te - k, 0.0) / TAIL_MIN_SPEED + REPLAY_MAX_SEC
+    shortfall = (length_sec - target) - tail_capacity
+    if shortfall > 0:
+        target = min(target + shortfall, PRE_DROP_MAX_SEC)
+    return target
+
+
+def _fit_pre_drop(P: float, target_pre: float, j: int, source_before_kill: float, intro_beats: int,
                   notes: list[str]) -> tuple[int, float]:
-    """Beats from the start of the short to the drop, and the build-up speed when the footage is short."""
-    target_pre = min(max(length_sec * 0.36, 6.0), 14.0)
+    """Beats from the start of the short to the drop (target_pre seconds, at most the beats before the drop beat j),
+    and the build-up speed when the footage is short."""
     n = min(int(round(target_pre / P)), j)
     build_beats = n - intro_beats
     speed_b = 1.0
@@ -266,7 +285,7 @@ def _add_tail(segs: list[Segment], style: str, grid: _BeatGrid, j: int, k: float
         rem -= sm_out
     avail_after = te - cur_src
     if avail_after > 0.3 and rem > 0.3:
-        sp = 1.0 if avail_after >= rem else max(0.75, avail_after / rem)
+        sp = 1.0 if avail_after >= rem else max(TAIL_MIN_SPEED, avail_after / rem)
         play_out = min(rem, avail_after / sp)
         fx = {"flash": 0.6, "punch": 0.14} if style != "C" else {}
         segs.append(_segment("play", cur_src, play_out * sp, play_out, fx, "tail"))
@@ -274,7 +293,7 @@ def _add_tail(segs: list[Segment], style: str, grid: _BeatGrid, j: int, k: float
         cur_src += play_out * sp
     if rem > 1.5:   # not enough footage after the kill: instant replay, slow
         rs = max(ts, k - 1.2)
-        rep = min(rem, 6.0)
+        rep = min(rem, REPLAY_MAX_SEC)
         segs.append(_segment("play", rs, min(rep * 0.5, te - rs), rep, {"flash": 0.3, "punch": 0.08, "ramp": 0.08},
                              "replay"))
         notes.append("short footage after the kill: replay appended")

@@ -8,6 +8,8 @@ from PySide6.QtWidgets import (QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListW
                                QVBoxLayout, QWidget)
 
 from ..core import api
+from .icons import icon
+from .theme import COLORS
 
 
 class QuestionPanel(QGroupBox):
@@ -23,11 +25,11 @@ class QuestionPanel(QGroupBox):
         v.addWidget(self.question_list)
         self.context_label = QLabel("")
         self.context_label.setWordWrap(True)
-        self.context_label.setStyleSheet("color:#9ab;")
+        self.context_label.setObjectName("muted")
         v.addWidget(self.context_label)
         self.question_label = QLabel("대기 중인 질문 없음")
         self.question_label.setWordWrap(True)
-        self.question_label.setStyleSheet("font-weight:bold;")
+        self.question_label.setObjectName("emptyTitle")
         v.addWidget(self.question_label)
         self.option_row = QHBoxLayout()
         option_holder = QWidget()
@@ -52,7 +54,7 @@ class QuestionPanel(QGroupBox):
         self.question_list.blockSignals(True)
         self.question_list.clear()
         for c in cards:
-            item = QListWidgetItem("❓ " + c["question"])
+            item = QListWidgetItem(icon("message-circle-question", COLORS["lock"]), c["question"])
             item.setData(Qt.UserRole, c["id"])
             self.question_list.addItem(item)
         self.question_list.blockSignals(False)

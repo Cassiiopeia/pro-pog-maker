@@ -35,7 +35,7 @@ def test_human_volume_edit_is_saved_and_locked(window):
     window.set_h("music.volume", window.edit.vol.value() / 100)
     saved = Project.load(window.p.path)
     assert saved.get("music.volume") == 0.35 and saved.is_locked("music.volume")
-    assert window.edit.rows[0].lock.text() == "🔒"
+    assert window.edit.rows[0].lock.isChecked() and window.edit.rows[0].lock.toolTip().startswith("잠김")
 
 
 def test_request_from_agent_panel_reaches_the_queue(window):

@@ -18,7 +18,7 @@ class FakeCredentials:
 @pytest.fixture
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("PRO_POG_MAKER_HOME", str(tmp_path))
-    monkeypatch.setattr(auth, "_bundled_client", lambda: None)
+    monkeypatch.setattr(auth, "resource_dir", lambda: tmp_path / "pkg")
     return tmp_path
 
 
@@ -35,12 +35,6 @@ def test_config_dir_client_is_ready(home):
     status = api.youtube_status()
     assert status["ready"] and status["client_source"] == "config:oauth_client.json"
     assert not status["connected"] and "setup_hint" not in status
-
-
-def test_bundled_client_wins(home, monkeypatch):
-    (home / "oauth_client.json").write_text(json.dumps(FAKE_CLIENT), encoding="utf-8")
-    monkeypatch.setattr(auth, "_bundled_client", lambda: FAKE_CLIENT)
-    assert api.youtube_status()["client_source"] == "bundled"
 
 
 def test_connect_then_disconnect(home, monkeypatch):
@@ -64,21 +58,3 @@ def test_connect_then_disconnect(home, monkeypatch):
 def test_credentials_need_connection(home):
     with pytest.raises(auth.YouTubeAuthError):
         auth.get_credentials()
-
-
-def test_bundled_module_round_trip(tmp_path, monkeypatch):
-    import importlib.util
-    import sys
-    from pathlib import Path
-    spec = importlib.util.spec_from_file_location("build_exe", Path(__file__).parents[1] / "scripts" / "build_exe.py")
-    build_exe = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(build_exe)
-    target = tmp_path / "_oauth_client.py"
-    monkeypatch.setattr(build_exe, "OAUTH_CLIENT_MODULE", target)
-    monkeypatch.setenv(build_exe.OAUTH_CLIENT_ENV, json.dumps(FAKE_CLIENT))
-    assert build_exe.write_oauth_client_module(build_exe.read_oauth_client())
-    generated = importlib.util.spec_from_file_location("_oauth_client", target)
-    module = importlib.util.module_from_spec(generated)
-    generated.loader.exec_module(module)
-    assert module.CLIENT_CONFIG == FAKE_CLIENT
-    assert "build_exe" not in sys.modules

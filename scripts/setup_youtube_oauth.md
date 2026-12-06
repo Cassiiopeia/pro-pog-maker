@@ -40,7 +40,7 @@ PRO-POG-MAKER의 "YouTube 연결" 버튼이 쓰는 OAuth 클라이언트를 **�
 6. **저장 (릴리스 빌드용)**: 저장소 Actions secret `YOUTUBE_OAUTH_CLIENT_JSON`에 파일 내용을 통째로 넣는다.
    - projectops: `python ~/.projectops/bin/projectops_cli.py github secrets set <owner> <repo> YOUTUBE_OAUTH_CLIENT_JSON --file <oauth_client.json 경로>`
    - gh: `gh secret set YOUTUBE_OAUTH_CLIENT_JSON < <경로>`
-   - `scripts/build_exe.py`는 같은 이름의 환경 변수(없으면 5번 파일)에서 읽어 빌드에만 넣는다.
+   - 릴리스 워크플로(`PROJECT-PYTHON-WINDOWS-EXE-RELEASE.yaml`)가 이 값을 exe의 `assets/client_secret_bundled.json`으로 넣는다(저장소에는 없음).
 7. **확인**: `pro-pog-maker auth youtube --status` → `"ready": true`. 그다음 `pro-pog-maker auth youtube`(또는 UI 버튼, MCP `youtube_connect`)
    → 사람에게 "브라우저에서 YouTube 채널의 구글 계정을 고르고 '계속'과 '허용'을 눌러 주세요".
    테스트 모드 앱이라 "Google에서 확인하지 않은 앱" 경고가 뜬다 → "계속"을 누르면 된다.

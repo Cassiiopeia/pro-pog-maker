@@ -24,6 +24,7 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 ## MCP 도구 / CLI
 
 설치: `claude mcp add pro-pog-maker -- <python> -m pro_pog_maker.agent.mcp_server` (exe 배포본은 `PRO-POG-MAKER.exe mcp`).
+도구가 실패하면 결과가 `is_error`이고 본문에 이유가 온다(예: `PermissionError: music.volume is locked by the human`, `ValueError: limit must be between 1 and 300`). 도구 코드는 `agent/tools/<도메인>_tools.py`에 도메인별로 있고, 새 도구는 그 모듈의 `register_<도메인>_tools`에 `@tool`로 추가한다.
 
 | MCP tool | CLI (`pro-pog-maker …`) | 설명 |
 |---|---|---|
@@ -58,7 +59,7 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 
 ## 업로드 설정
 UI "YouTube 연결" 버튼(또는 `auth youtube`, MCP `youtube_connect`) → 브라우저에서 계정 선택·허용. 사용자가 만들 파일은 없다.
-OAuth 클라이언트는 앱이 내장한다(릴리스 빌드: Actions secret `YOUTUBE_OAUTH_CLIENT_JSON`을 `scripts/build_exe.py`가 넣음, 소스 실행: `%APPDATA%\pro-pog-maker\oauth_client.json`).
+OAuth 클라이언트는 앱이 내장한다(릴리스 exe: 릴리스 워크플로가 Actions secret `YOUTUBE_OAUTH_CLIENT_JSON`을 `assets/client_secret_bundled.json`으로 넣음, 소스 실행: `%APPDATA%\pro-pog-maker\oauth_client.json`이 우선).
 둘 다 없으면 UI가 "YouTube 연결 준비 안 됨"을 보이고, 에이전트가 `scripts/setup_youtube_oauth.md` 대로 만든다.
 토큰은 같은 폴더 `token.json`에만 저장(저장소·프로젝트 파일·로그에 없음). public은 `--yes-public`/`confirm_public`이 있어야만 가능.
 

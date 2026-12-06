@@ -157,7 +157,8 @@ needs:
         scores: {fit: 4, maintenance: 3, deps: 4, windows: 4, quality: 3, tests: 1, extract: 5}
         total: 35
         decision: port
-        take: ["beat_map.py: find_top_segments (RMS 슬라이딩 윈도 + 겹침 배제로 가장 센 구간 N개)", "beat_map.py: analyze_audio의 peaks/valleys 계산부"]
+        take: ["beat_map.py: find_top_segments (RMS 슬라이딩 윈도 + 겹침 배제로 가장 센 구간 N개)"]
+        landed: "#17 src/pro_pog_maker/music/sections.py: 구간 순위(analysis.sections) + 드랍 없음 폴백. 드랍 검출기로는 detect_drops에 짐(5/20 vs 15/20) → 대체하지 않음"
         why: "드랍 = 에너지가 가장 센 구간의 시작이라는 실용적 정의를 함수 하나로 갖고 있다. 의존성은 librosa뿐."
       - repo: devbret/av-sync
         url: https://github.com/devbret/av-sync
@@ -239,7 +240,8 @@ needs:
         scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 5, tests: 4, extract: 5}
         total: 49
         decision: pip
-        take: ["YTMusic().get_charts(country='KR') -> videos/songs with videoId"]
+        take: ["YTMusic().get_charts(country) -> videos/songs with videoId", "YTMusic().get_playlist(YouTube 'Top 100 Songs Global') fallback"]
+        landed: "#18 src/pro_pog_maker/music/recommend.py provider `ytmusic` (extra `trends`). KR에서는 get_charts가 Premium 지역 제한으로 실패하고 videoId도 None → 글로벌 차트 재생목록 + resolve_youtube. 오프라인 캐시 폴백 추가"
         why: "차트 결과에 videoId가 바로 있어 YouTube URL 요구를 그대로 충족. 비공식 API라 깨질 수 있으므로 캐시+폴백 필수."
       - repo: googleapis/google-api-python-client
         url: https://github.com/googleapis/google-api-python-client
@@ -306,6 +308,7 @@ needs:
           - "vertical_style.py: fit_filter(fit, w, h) cover/contain/squeeze 9:16 맞춤 (이미 이식: #12 render/layout.py::fit_chain)"
           - "flash_montage.py: item_filter 중 punch-in zoom, sway, zoom drift, 흰색 flash fade 필터 조각"
           - "render_edit.py: extract_clip, concatenate_clips, add_audio_to_video 흐름"
+        landed: "#19 src/pro_pog_maker/render/effects.py: sway_chain, anchored_crop (흰색 flash·push-in은 develop에 이미 있음: ffmpeg_render flash/ramp)"
         why: "ffmpeg 필터 문자열만으로 효과를 만든다. moviepy보다 훨씬 빠르고 의존성이 없다."
       - repo: Zulko/moviepy
         url: https://github.com/Zulko/moviepy
@@ -439,6 +442,7 @@ needs:
         total: 34
         decision: port
         take: ["src/vfx_mcp/tools/*: register_<domain>_tools(mcp) 도메인별 등록 구조", "src/vfx_mcp/core/validation.py 입력 검증 헬퍼", "tools/video_effects.py change_speed의 atempo 체인"]
+        landed: "#20 src/pro_pog_maker/agent/tools/*_tools.py (register_<domain>_tools), agent/mcp_server.py::create_mcp_server, agent/validation.py::validate_range·validate_file_path (THIRD_PARTY.md 기록됨). atempo 체인은 안 가져옴: 렌더가 음악 속도를 바꾸지 않고 게임 소리를 섞지 않는다"
         why: "작고 읽기 쉬운 FastMCP 영상 서버. 구조와 검증 헬퍼를 이식. Python 3.13+ 전용 문법은 고친다."
       - repo: video-db/Director
         url: https://github.com/video-db/Director

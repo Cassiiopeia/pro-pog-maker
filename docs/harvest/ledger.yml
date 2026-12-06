@@ -493,6 +493,7 @@ needs:
         total: 42
         decision: port
         take: ["player.py: QMediaPlayer + QAudioOutput + QVideoWidget 연결, positionChanged/durationChanged 처리"]
+        landed: "#22 src/pro_pog_maker/ui/preview.py (PreviewPlayer: 상태별 버튼·오류 보고·닫을 때 정지 이식, 위치 슬라이더·경과/전체 시간은 positionChanged/durationChanged로 추가), THIRD_PARTY.md 기록됨"
         why: "공식 예제(BSD-3). 미리보기 플레이어 뼈대로 이식."
       - repo: 5yutan5/PyQtDarkTheme
         url: https://github.com/5yutan5/PyQtDarkTheme

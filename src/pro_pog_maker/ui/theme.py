@@ -17,5 +17,7 @@ QListWidget, QLineEdit, QComboBox, QPlainTextEdit { background:#1d2027; border:1
 QToolButton { background:transparent; border:none; } QToolButton:checked { color:#ffcc33; }
 QSlider::groove:horizontal { height:4px; background:#2c303a; } QSlider::handle:horizontal { width:14px; margin:-6px 0; background:#4a86f0; border-radius:7px; }
 QProgressBar { border:1px solid #2c303a; border-radius:4px; text-align:center; } QProgressBar::chunk { background:#2f6fe0; }
+QSlider { background:transparent; }  /* the QWidget fill would repaint over the trim slider's second handle */
+QDoubleRangeSlider { qproperty-barColor:#4a86f0; }
 """
 

@@ -1,0 +1,19 @@
+{
+  "id": "league_of_legends",
+  "name": "League of Legends",
+  "match": ["League of Legends", "League-of-Legends"],
+  "event_names": {"KILL": "처치", "DEATH": "데스"},
+  "champion": "카시오페아",
+  "role": "원딜",
+  "crop": {"center_x": 0.5},
+  "title_templates": [
+    {"tag": "상위 0.09%", "text": "{champion_short} {role} 플레이", "when": "any"},
+    {"tag": "{champion} {role} 하는 이유", "text": "이 한 방 때문", "when": "kill1"},
+    {"tag": "{champion} {role} 하는 이유", "text": "피 한 칸에도 킬은 먹는다", "when": "low_health"},
+    {"tag": "아군의 빽핑은", "text": "무시할 것", "when": "any"},
+    {"tag": "1대1 신청을", "text": "거절하지 말 것", "when": "kill1"},
+    {"tag": "죽은 줄 알았지?", "text": "{champion} 반전 한 방", "when": "death_kill"},
+    {"tag": "{champion} {role}", "text": "연속 처치 멈추지 않는다", "when": "multikill"},
+    {"tag": "체력 한 칸", "text": "이게 {champion}이다", "when": "low_health"}
+  ]
+}

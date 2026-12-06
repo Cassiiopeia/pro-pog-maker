@@ -1,0 +1,16 @@
+{
+  "id": "generic",
+  "name": "Generic game",
+  "match": [],
+  "event_names": {"KILL": "킬", "DEATH": "데스"},
+  "champion": "",
+  "role": "",
+  "crop": {"center_x": 0.5},
+  "title_templates": [
+    {"tag": "상위 0.1%", "text": "{who} 플레이", "when": "any"},
+    {"tag": "{who} 하는 이유", "text": "이 한 방 때문", "when": "kill1"},
+    {"tag": "이게 가능하다고?", "text": "{who} 클러치", "when": "low_health"},
+    {"tag": "죽은 줄 알았지?", "text": "반전 한 방", "when": "death_kill"},
+    {"tag": "연속 처치", "text": "멈추지 않는 {who}", "when": "multikill"}
+  ]
+}

@@ -12,6 +12,7 @@
 #          idea   = read it, write our own code, copy nothing
 #          tool   = run as a separate program (GPL family), never import or copy
 #          reject = not used
+# landed:  where it already lives in the app (set when the code is in develop).
 
 version: 1
 checked: 2026-12-06
@@ -133,6 +134,7 @@ needs:
         total: 43
         decision: pip
         take: ["librosa.beat.beat_track", "librosa.onset.onset_strength", "librosa.feature.rms"]
+        landed: "#12 pyproject 기본 의존성, music/analyze.py"
         why: "기본 엔진. 다운비트는 없지만 가볍고 윈도우에서 문제없다."
       - repo: CPJKU/beat_this
         url: https://github.com/CPJKU/beat_this
@@ -154,6 +156,15 @@ needs:
         decision: port
         take: ["beat_map.py: find_top_segments (RMS 슬라이딩 윈도 + 겹침 배제로 가장 센 구간 N개)", "beat_map.py: analyze_audio의 peaks/valleys 계산부"]
         why: "드랍 = 에너지가 가장 센 구간의 시작이라는 실용적 정의를 함수 하나로 갖고 있다. 의존성은 librosa뿐."
+      - repo: devbret/av-sync
+        url: https://github.com/devbret/av-sync
+        license: MIT
+        scores: {fit: 4, maintenance: 3, deps: 5, windows: 5, quality: 3, tests: 1, extract: 5}
+        total: 37
+        decision: port
+        take: ["avsync/beats.py: superflux_onset_env, track_beats (옥타브 폴딩), _complete_beat_grid"]
+        landed: "#12 src/pro_pog_maker/music/beats.py (THIRD_PARTY.md 기록됨)"
+        why: "SuperFlux 온셋 + 템포 옥타브 보정 + 빈 비트 채우기. librosa만으로 비트 격자를 안정화한다. 다운비트는 없음 → beat_this로 보강."
       - repo: scherroman/mugen
         url: https://github.com/scherroman/mugen
         license: MIT
@@ -203,7 +214,7 @@ needs:
         last_push: 2026-11-18
         decision: reject
         why: "AGPL. 별도 프로세스로 쓸 만큼 필요한 기능도 없다."
-    picks: [librosa/librosa, CPJKU/beat_this, ZiadAbdelkarim/beat-synced-edit]
+    picks: [librosa/librosa, devbret/av-sync, CPJKU/beat_this, ZiadAbdelkarim/beat-synced-edit]
     harvest_issues: [16, 17]
 
   # ---------------------------------------------------------------- #3 trends
@@ -247,8 +258,11 @@ needs:
       - repo: rss.applemarketingtools.com
         url: https://rss.applemarketingtools.com
         license: api-terms
-        decision: reject
-        why: "2026-12-06 확인 시 502. 신뢰할 수 없다."
+        scores: {fit: 3, maintenance: 4, deps: 5, windows: 5, quality: 4, tests: 0, extract: 5}
+        total: 36
+        decision: idea
+        landed: "#12 src/pro_pog_maker/music/recommend.py::_itunes (구 iTunes RSS 폴백 포함)"
+        why: "키 없이 국가별 인기곡. 리다이렉트(rss.marketingtools.apple.com)를 따라가야 하며 2026-12-06 curl로 502/504를 한 번씩 봤다(urllib은 200). YouTube URL이 없어 검색으로 보완. ytmusicapi가 videoId를 바로 줘서 1순위로 제안."
       - repo: spotipy-dev/spotipy
         url: https://github.com/spotipy-dev/spotipy
         license: MIT
@@ -286,7 +300,7 @@ needs:
         total: 39
         decision: port
         take:
-          - "vertical_style.py: fit_filter(fit, w, h) cover/contain/squeeze 9:16 맞춤"
+          - "vertical_style.py: fit_filter(fit, w, h) cover/contain/squeeze 9:16 맞춤 (이미 이식: #12 render/layout.py::fit_chain)"
           - "flash_montage.py: item_filter 중 punch-in zoom, sway, zoom drift, 흰색 flash fade 필터 조각"
           - "render_edit.py: extract_clip, concatenate_clips, add_audio_to_video 흐름"
         why: "ffmpeg 필터 문자열만으로 효과를 만든다. moviepy보다 훨씬 빠르고 의존성이 없다."
@@ -375,7 +389,7 @@ needs:
         stars: 34
         last_push: 2019-05-16
         decision: idea
-        why: "'av-sync'로 찾은 저장소는 LICENSE 파일이 없다. MIT인 av-sync 저장소는 확인하지 못했다(이름 확인 필요)."
+        why: "동명 저장소. LICENSE 파일 없음. MIT인 av-sync는 devbret/av-sync(#3 비트 후보, 이미 이식됨)."
     picks: [ZiadAbdelkarim/beat-synced-edit]
     harvest_issues: [19]
 
@@ -396,8 +410,9 @@ needs:
         scores: {fit: 5, maintenance: 5, deps: 4, windows: 5, quality: 5, tests: 5, extract: 5}
         total: 49
         decision: pip
-        take: ["mcp.server.fastmcp.FastMCP, @mcp.tool, @mcp.resource, stdio transport"]
-        why: "공식 SDK. FastMCP 인터페이스를 포함해 별도 fastmcp 패키지가 필요 없다."
+        take: ["mcp>=2: mcp.server.mcpserver.MCPServer, tool/resource 데코레이터, stdio transport"]
+        landed: "#12 src/pro_pog_maker/agent/mcp_server.py"
+        why: "공식 SDK. 서버 인터페이스를 포함해 별도 fastmcp 패키지가 필요 없다."
       - repo: PrefectHQ/fastmcp
         url: https://github.com/PrefectHQ/fastmcp
         license: Apache-2.0
@@ -601,6 +616,7 @@ needs:
         total: 48
         decision: pip
         take: ["googleapiclient.discovery.build('youtube','v3')", "MediaFileUpload(chunksize=-1, resumable=True)", "google_auth_oauthlib.flow.InstalledAppFlow.run_local_server"]
+        landed: "#12 src/pro_pog_maker/agent/upload.py (resumable, 재시도 없음 → #25)"
         why: "공식 클라이언트. 래퍼 라이브러리를 쓸 이유가 없다."
       - repo: developers.google.com/youtube/v3/guides/uploading_a_video
         url: https://developers.google.com/youtube/v3/guides/uploading_a_video

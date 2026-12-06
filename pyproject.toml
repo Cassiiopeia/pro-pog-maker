@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pro-pog-maker"
+version = "0.1.0"
+description = "PRO-POG-MAKER: game clips -> beat-drop synced 9:16 shorts (human + agent harness)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+  "numpy", "scipy", "librosa", "soundfile", "Pillow", "requests",
+]
+
+[project.optional-dependencies]
+ui = ["PySide6"]
+mcp = ["mcp>=2"]
+upload = ["google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
+fetch = ["yt-dlp"]
+dev = ["pytest", "pyinstaller", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
+all = ["PySide6", "mcp", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
+
+[project.scripts]
+pro-pog-maker = "pro_pog_maker.cli:main"
+pro-pog-maker-mcp = "pro_pog_maker.agent.mcp_server:main"
+pro-pog-maker-ui = "pro_pog_maker.ui.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pro_pog_maker = ["assets/fonts/*", "presets/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

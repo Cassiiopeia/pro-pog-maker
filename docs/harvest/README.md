@@ -89,10 +89,12 @@ needs:
 
 ## 1차 수확 (2026-12-06)
 
+앱 프로토타입(#12)이 이미 가져온 것은 장부의 `landed:`에 적었다(av-sync 비트 격자, beat-synced-edit `fit_filter`, MCP SDK, Google API 클라이언트, Apple RSS).
+
 | 대상 | 1순위 | 방식 |
 |---|---|---|
 | #2 하이라이트 | PySceneDetect(BSD-3) 장면 변화 + librosa(ISC) 오디오 피크 + bbc/audio-offset-finder(Apache-2.0) 킬 사운드 매칭 | pip, pip, port |
-| #3 비트/드랍 | librosa 기본 + CPJKU/beat_this(MIT, 가중치 포함) 다운비트 + beat-synced-edit(MIT) `find_top_segments` 드랍 | pip, pip extra, port |
+| #3 비트/드랍 | librosa 기본 + devbret/av-sync(MIT, 이미 이식) 비트 격자 + CPJKU/beat_this(MIT, 가중치 포함) 다운비트 + beat-synced-edit(MIT) `find_top_segments` 드랍 | pip, pip extra, port |
 | #3 트렌드 | ytmusicapi(MIT) `get_charts` + YouTube Data API mostPopular 음악 + 캐시 폴백 | pip |
 | #4 렌더·효과 | beat-synced-edit(MIT) ffmpeg 필터 조각(9:16 맞춤, 줌 펀치, 플래시) | port |
 | #5 MCP | 공식 MCP python-sdk(MIT) + vfx-mcp(MIT) 도구 모듈 구조 | pip, port |
@@ -104,4 +106,4 @@ needs:
 가져오지 않는 것: madmom 모델(비상업), essentia(AGPL), montage-ai(PolyForm 비상업),
 PyQt-Fluent-Widgets(GPL-3), vidcutter·lossless-cut(GPL, UX 아이디어만), tokland/youtube-upload(GPL-3),
 LICENSE 없음(auto-gaming-montage-maker, ClipCutter 계열, AV-sync, Video_Editor_MCP, youtube/api-samples 저장소, redianmarku 업로더),
-Spotify Viral 50(신규 앱 접근 불가), TikTok-Api(불안정), Apple RSS(502).
+Spotify Viral 50(신규 앱 접근 불가), TikTok-Api(불안정). Apple RSS는 이미 앱에서 쓰지만 가끔 502/504라 ytmusicapi를 1순위로 제안.

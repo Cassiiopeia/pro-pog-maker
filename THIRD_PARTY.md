@@ -1,33 +1,52 @@
-# Third-party code
+# THIRD_PARTY — 가져온 코드·출처 / Third-party code & attribution
 
-Every piece of outside code in this repository, and where it came from.
-How code gets here: [`docs/harvest/README.md`](docs/harvest/README.md). Candidates and decisions: [`docs/harvest/ledger.yml`](docs/harvest/ledger.yml).
+> 가져오는 절차: [`docs/harvest/README.md`](docs/harvest/README.md) · 후보·점수·결정 장부: [`docs/harvest/ledger.yml`](docs/harvest/ledger.yml) · 에이전트 절차: [`skills/oss-harvest/SKILL.md`](skills/oss-harvest/SKILL.md)
+>
+> 규칙 / Rules: 이식한 함수 위에 `# Ported from <repo>@<commit> <path>::<func> (<license>)` 주석 · 파일 벤더링은 `third_party/<name>/` + 원본 LICENSE · GPL 계열 프로그램은 별도 프로세스로만 · 새로 들어온 코드는 이 파일에 행 추가.
 
-Rules:
-- Ported functions carry a comment: `# Ported from <repo>@<commit> <path>::<func> (<license>)`.
-- Vendored files live in `third_party/<name>/` next to the original LICENSE file.
-- Separately shipped programs (GPL family) are called by subprocess only and ship their license and source location.
 
-## Ported or vendored code
+PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` 해서 **LICENSE 파일을 직접 열어 확인**한 결과입니다
+(확인일 2026-12-06). / License files were opened and verified in the cloned repos on 2026-12-06.
 
-| Name | Source | License | Commit | What | Where in this repo |
-|---|---|---|---|---|---|
-| _none yet_ | | | | | |
+## 코드를 가져온(수정 포함) 프로젝트 / Code adapted (MIT)
 
-## Dependencies (pip)
-
-Listed in `pyproject.toml`; licenses are checked in the ledger before they are added.
-
-## Separately shipped programs
-
-| Name | Source | License | How it is used |
+| Project | License / Copyright | What we took | Where in this repo |
 |---|---|---|---|
-| _none yet_ | | | |
+| [devbret/av-sync](https://github.com/devbret/av-sync) | MIT — Copyright (c) 2025 Bret Bernhoft | `avsync/beats.py`: `superflux_onset_env`, `track_beats` (옥타브 폴딩 포함), `_complete_beat_grid` → 비트 격자 복원. 이름·타입 힌트만 정리하고 로직은 동일. / beat grid logic, lightly refactored | `src/pro_pog_maker/music/beats.py` (functions `superflux_onset_env`, `track_beats`, `complete_beat_grid`) |
+| [ZiadAbdelkarim/beat-synced-edit](https://github.com/ZiadAbdelkarim/beat-synced-edit) | MIT — Copyright (c) 2026 Ziad Abdelkarim | `vertical_style.py` `fit_filter`: cover/contain 세로 맞춤 ffmpeg 필터 식, 그리고 "구간별 trim → concat → 음악 입히기"(`render_edit.py`)의 EDL 구조 아이디어. 필터 식을 우리 레이아웃(템플릿/블러/크롭)에 맞게 재작성. / ffmpeg cover-fit filter expression + EDL render structure | `src/pro_pog_maker/render/layout.py` (`fit_chain`), `render/ffmpeg_render.py` |
 
-## Ideas (no code taken)
+## 아이디어만 참고(코드 복사 없음) / Ideas only, no code copied (MIT)
 
-Projects we read and learned from without copying code. Thank you.
+| Project | License | Used as reference for |
+|---|---|---|
+| [scherroman/mugen](https://github.com/scherroman/mugen) | MIT — Copyright (c) 2017 Roman Scher | 오디오 beats/onsets 이벤트 → 영상 컷 매핑이라는 구조 (`mugen/audio/Audio.py`의 `beats()`/`onsets()` 개념). 코드는 가져오지 않음. |
+| [WintrCat/autoshorts](https://github.com/WintrCat/autoshorts) | MIT — Copyright (c) 2024 wintrcat | 쇼츠 파이프라인(소스→자막→렌더)의 단계 구성. TypeScript라 코드 재사용 불가, 구조만 참고. |
+| [moritzef/AutoCutter](https://github.com/moritzef/AutoCutter) (Java) | MIT (LICENSE 확인) | 비트에 컷을 맞추는 자동 편집이라는 아이디어만. 코드 복사 없음. |
 
-| Project | What we learned |
-|---|---|
-| _filled as harvests land_ | |
+## 사용하지 않음 / Deliberately NOT used
+라이선스가 없거나 MIT가 아닌 `auto-gaming-montage-maker`, `ClipCutter`, `synctest`, `content-ai`, `montage-ai`는 **코드를 보거나 복사하지 않았고**, 기능 아이디어(스타일 구성)도 오너 요구 문서에서만 가져왔습니다.
+
+## UI 검토 결과 / UI sources considered
+오너 요청("잘 만든 UI도 라이선스 확인 후 가져오기")에 따라 후보를 확인했으나 **UI 코드는 가져오지 않았습니다**. UI는 PySide6로 직접 작성(`src/pro_pog_maker/ui/app.py`).
+
+| Candidate | License | Verdict |
+|---|---|---|
+| OpenCut (OpenCut-app/OpenCut) | MIT, TypeScript/Next.js | 웹 스택 — Python 데스크톱 앱에 이식 불가, 레이아웃(타임라인 스트립)만 참고 |
+| editly (mifi/editly) | MIT, Node | 선언형 편집 API — 우리 프로젝트 JSON 구조 설계 참고 |
+| moviepy (Zulko/moviepy) | MIT, Python | 라이브러리(UI 아님). ffmpeg 직접 호출이 더 빠르고 제어 쉬워 미채택 |
+| LosslessCut (mifi/lossless-cut) | **GPL-2.0** | 복사 금지 — 미사용 |
+| OpenShot / Shotcut / Kdenlive / Olive | GPL 계열 | 복사 금지 — 미사용 |
+
+## 번들/런타임 의존성 / Bundled & runtime dependencies
+
+| Component | License | Note |
+|---|---|---|
+| Black Han Sans (`assets/fonts/BlackHanSans-Regular.ttf`) | SIL OFL 1.1 | 제목 폰트. `assets/fonts/OFL-BlackHanSans.txt` 동봉 |
+| PySide6 / Qt | LGPL-3.0 | 동적 링크, exe는 onedir 배포(사용자가 Qt DLL 교체 가능) |
+| librosa (ISC), numpy / scipy (BSD-3), soundfile (BSD-3), Pillow (HPND) | permissive | |
+| mcp (MIT), requests (Apache-2.0), google-api-python-client / google-auth-oauthlib (Apache-2.0), yt-dlp (Unlicense) | permissive | |
+| FFmpeg | LGPL/GPL (빌드에 따라) | **동봉하지 않음** — 사용자가 설치하거나 `config.json`의 `ffmpeg`로 경로 지정 |
+
+## 음악 / Music
+이 저장소는 저작권 곡을 포함하지도 내려받지도 않습니다. 데모 렌더는 `music/synth.py`(numpy)로 만든 합성 비트를 씁니다.
+유행곡은 사용자가 파일을 직접 주거나(권장) 사용자가 고른 URL을 개인 사용 목적으로 `fetch_music`(yt-dlp)이 가져옵니다.

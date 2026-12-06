@@ -1,0 +1,43 @@
+# IDE Settings
+/.idea
+
+# Claude AI Settings
+/.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+*.spec.bak
+
+# Secrets and local state
+.env
+.env.*
+client_secret*.json
+token*.json
+*.pickle
+
+# Media working files
+/work/
+/output/
+*.mp4
+*.mov
+
+# PRO-POG-MAKER
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.work/
+*.spec
+# secrets / user state - never commit
+client_secret*.json
+token*.json
+credentials*.json
+*.pogproject.json

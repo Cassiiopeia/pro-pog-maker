@@ -31,6 +31,8 @@ def main(argv=None):
         except Exception:
             pass
     ap = argparse.ArgumentParser(prog="pro-pog-maker", description="PRO-POG-MAKER: game clip -> beat-drop 9:16 short")
+    from . import __version__
+    ap.add_argument("--version", action="version", version=f"PRO-POG-MAKER {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def P(name, help, project=True):
@@ -85,6 +87,7 @@ def main(argv=None):
     s = sub.add_parser("demo-music", help="write a synthetic build-up+drop test track"); s.add_argument("out")
     sub.add_parser("ui", help="open the UI").add_argument("project", nargs="?")
     sub.add_parser("mcp", help="run the MCP server (stdio)")
+    sub.add_parser("doctor", help="show which ffmpeg/ffprobe/encoder will be used")
 
     a = ap.parse_args(argv)
     try:
@@ -166,6 +169,11 @@ def _run(a) -> int:
     elif c == "ui":
         from .ui.app import main as ui_main
         return ui_main([a.project] if a.project else [])
+    elif c == "doctor":
+        from .config import find_tool, config_dir
+        from .render.ffmpeg_render import pick_encoder
+        ff = find_tool("ffmpeg")
+        _out({"ffmpeg": ff, "ffprobe": find_tool("ffprobe"), "encoder": pick_encoder(ff), "config_dir": str(config_dir())})
     elif c == "mcp":
         from .agent.mcp_server import main as mcp_main
         mcp_main()

@@ -80,3 +80,8 @@ metadata:
 deploy:                          # deploy settings remembered by the wizard (non-sensitive, safe to edit by hand)
   python:
     PROJECT_NAME: "pro-pog-maker"
+    # options.deploy stays "none": there is no server deploy (docker-ssh/vercel). A push to the deploy branch
+    # (options.deploy_trigger_branch) runs this workflow, which publishes the Windows exe as a GitHub Release.
+    RELEASE_WORKFLOW: "PROJECT-PYTHON-WINDOWS-EXE-RELEASE.yaml"
+    RELEASE_ASSET: "PRO-POG-MAKER-win64-v<version>.zip (+ .sha256)"
+    OAUTH_CLIENT_SECRET_NAME: "YOUTUBE_OAUTH_CLIENT_JSON"   # optional Actions secret, bundled into the exe when set

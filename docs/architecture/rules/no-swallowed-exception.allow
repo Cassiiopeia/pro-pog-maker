@@ -1,0 +1,10 @@
+# no-swallowed-exception freeze list: lines can only be removed, never added
+# Remove a file from this list once it is fixed (the rule test flags leftover lines)
+scripts/mcp_e2e.py
+src/pro_pog_maker/agent/upload.py
+src/pro_pog_maker/cli.py
+src/pro_pog_maker/core/meta.py
+src/pro_pog_maker/core/recommend.py
+src/pro_pog_maker/core/scan.py
+src/pro_pog_maker/music/recommend.py
+src/pro_pog_maker/render/ffmpeg_render.py

@@ -25,6 +25,7 @@ DEFAULT_CONFIG = {
     },
     "layout": "template",
     "music_dirs": [],
+    "beats_engine": "auto",  # auto: beat_this (extra `beats`) when installed, else librosa
     "recommend": {"region": "kr", "providers": ["itunes", "youtube_api"], "youtube_api_key": ""},
     "llm": {"provider": "", "note": "optional title plugin hook, see docs/agent.md"},
 }

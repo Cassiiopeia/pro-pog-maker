@@ -28,7 +28,7 @@ DEFAULT_CONFIG = {
     "music_dirs": [],
     "beats_engine": "auto",  # auto: beat_this (extra `beats`) when installed, else librosa
     "kill_sound": "",        # optional short wav of the game's kill sound: clips without KILL tags are matched against it
-    "recommend": {"region": "kr", "providers": ["itunes", "youtube_api"], "youtube_api_key": ""},
+    "recommend": {"region": "kr", "providers": ["itunes", "ytmusic", "youtube_api"], "youtube_api_key": ""},
     "llm": {"provider": "", "note": "optional title plugin hook, see docs/agent.md"},
 }
 

@@ -4,24 +4,15 @@ claude mcp add pro-pog-maker -- <python> -m pro_pog_maker.agent.mcp_server
 """
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 from mcp.server.mcpserver import MCPServer
 
 from ..core import api
-from ..core.project import LockedError
 
 mcp = MCPServer("pro-pog-maker")
 
 
 def _p(project: str):
     return api.open_project(project)
-
-
-def _save(p):
-    p.data["revision"] += 0
-    p.save()
 
 
 @mcp.tool()

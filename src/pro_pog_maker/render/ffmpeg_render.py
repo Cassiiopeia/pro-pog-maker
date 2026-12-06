@@ -1,7 +1,6 @@
 """Timeline -> ffmpeg filter graph -> mp4 (1080x1920 final, 540x960 preview)."""
 from __future__ import annotations
 
-import os
 import subprocess
 import tempfile
 from pathlib import Path

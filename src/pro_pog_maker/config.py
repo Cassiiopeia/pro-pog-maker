@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import sys
+import warnings
 from pathlib import Path
 
 APP_DIR_NAME = "pro-pog-maker"
@@ -25,6 +26,7 @@ DEFAULT_CONFIG = {
     },
     "layout": "template",
     "music_dirs": [],
+    "kill_sound": "",        # optional short wav of the game's kill sound: clips without KILL tags are matched against it
     "recommend": {"region": "kr", "providers": ["itunes", "youtube_api"], "youtube_api_key": ""},
     "llm": {"provider": "", "note": "optional title plugin hook, see docs/agent.md"},
 }
@@ -57,8 +59,11 @@ def load_config() -> dict:
     if p.exists():
         try:
             return _merge(DEFAULT_CONFIG, json.loads(p.read_text(encoding="utf-8")))
-        except Exception:
-            pass
+        except (OSError, ValueError) as error:
+            # The next save_config would replace the file with defaults, so keep the user's original.
+            broken = p.with_name(p.name + ".broken")
+            shutil.copyfile(p, broken)
+            warnings.warn(f"{p} could not be read ({error}); using defaults. Original kept at {broken}")
     return json.loads(json.dumps(DEFAULT_CONFIG))
 
 
@@ -102,8 +107,8 @@ def load_presets() -> list[dict]:
             for f in sorted(d.glob("*.json")):
                 try:
                     out.append(json.loads(f.read_text(encoding="utf-8")))
-                except Exception:
-                    pass
+                except (OSError, ValueError) as error:
+                    warnings.warn(f"preset {f} skipped: {error}")
     return out
 
 

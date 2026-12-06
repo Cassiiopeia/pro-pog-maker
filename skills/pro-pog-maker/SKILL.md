@@ -31,6 +31,10 @@ The user never handles JSON files or the Google Cloud Console.
 - Give each question its `project` and a one-line `context` (why you ask). Questions and answers are logged in the project activity.
 - `asked=false` (no window): ask the same question in your own chat instead.
 
+## Releasing the Windows exe (maintainers)
+- Promote `main` -> `deploy` with a PR merged as a **merge commit**; the deploy push runs `PROJECT-PYTHON-WINDOWS-EXE-RELEASE`, which builds and publishes `v<version>`.
+- A direct `git push origin origin/main:refs/heads/deploy` usually starts nothing: main HEAD is the README bot commit with `[skip ci]`. Then run the workflow on `deploy` by hand with `dry_run=false` (the default `true` only builds).
+
 ## Rules
 - Never overwrite a locked path; use `suggest` or ask. Use `undo` to revert your own mistakes.
 - Never download or bundle copyrighted music unprompted; only a track the human chose.

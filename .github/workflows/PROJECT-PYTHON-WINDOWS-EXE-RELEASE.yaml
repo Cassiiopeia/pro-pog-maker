@@ -9,6 +9,10 @@
 #   assets/client_secret_bundled.json so the exe can sign in without the user creating an OAuth client.
 #   Without the secret the build still succeeds; the app then shows "YouTube 연결 준비 안 됨".
 # Re-running for the same version replaces the release assets (--clobber), never the tag.
+# GitHub creates no push run when the pushed head commit message has [skip ci]. main HEAD is usually the
+# README-VERSION-UPDATE bot commit, which has it, so promote main -> deploy with a PR merged as a merge commit
+# (its message has no marker). After a direct push of main, start this workflow by hand with dry_run=false:
+#   Actions > PROJECT-PYTHON-WINDOWS-EXE-RELEASE > Run workflow (branch deploy, dry_run unchecked).
 # Pull requests to develop that touch the build only build and upload the zip as a workflow artifact (no release),
 # and so does a manual run with dry_run=true.
 

@@ -5,7 +5,7 @@ SteelSeries GG clips into 9:16 shorts cut to the drop of a trending song. Python
 ## Rules
 
 - All work is issue based. Branch name `YYYYMMDD_#<issue>_<title>`, cut from `develop`, PR back to `develop`.
-- Branches: issue branch > `develop` > `main` (release PR, versioning, changelog) > `deploy` (promote PR, merge commit; created at the first deploy).
+- Branches: issue branch > `develop` > `main` (release PR, versioning, changelog) > `deploy` (promote PR, merge commit; created at the first deploy). A deploy push whose head commit has `[skip ci]` (main's README bot commit) starts no exe release: promote via the PR, or run `PROJECT-PYTHON-WINDOWS-EXE-RELEASE` on deploy with `dry_run=false`.
 - Never commit to `main` or `develop` directly. Merging PRs is the owner's decision.
 - Never commit secrets (OAuth client files, tokens, `.env`). The YouTube upload defaults to private.
 - Evidence (screenshot, render, log) goes into the issue report, see `PROJECTOPS-SETUP-GUIDE.md`.

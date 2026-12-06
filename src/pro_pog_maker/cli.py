@@ -26,6 +26,11 @@ def _proj(a) -> Project:
 
 
 def main(argv=None):
+    for st in (sys.stdout, sys.stderr):
+        try:
+            st.reconfigure(encoding="utf-8", errors="replace")   # Windows cp949 consoles choke on titles
+        except Exception:
+            pass
     ap = argparse.ArgumentParser(prog="pro-pog-maker", description="PRO-POG-MAKER: game clip -> beat-drop 9:16 short")
     sub = ap.add_subparsers(dest="cmd", required=True)
 

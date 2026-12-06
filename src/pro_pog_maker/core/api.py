@@ -297,10 +297,16 @@ def resolve_suggestion(p: Project, suggestion_id: str, is_accepted: bool) -> dic
 
 
 # ---------- clips and music outside a project ----------
+def find_clips(folder: str, game: str | None = None, events_only: bool = False, limit: int | None = None,
+               recursive: bool = False) -> list[ClipInfo]:
+    from .scan import scan_folder
+    return scan_folder(folder, recursive=recursive, game=game, with_events_only=events_only, limit=limit)
+
+
 def scan_clips(folder: str, game: str | None = None, events_only: bool = False, limit: int | None = None,
                recursive: bool = False) -> list[dict]:
-    from .scan import scan_folder
-    clips = scan_folder(folder, recursive=recursive, game=game, with_events_only=events_only, limit=limit)
+    """find_clips as JSON for CLI and MCP (seconds rounded to 0.1)."""
+    clips = find_clips(folder, game=game, events_only=events_only, limit=limit, recursive=recursive)
     return [{"path": c.path, "game": c.game, "date": c.date, "duration": round(c.duration, 1), "trigger": c.trigger,
              "events": [(e.type, round(e.t, 1)) for e in c.events]} for c in clips]
 

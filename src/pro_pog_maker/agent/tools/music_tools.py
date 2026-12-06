@@ -4,7 +4,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer
 
 from ...core import api
-from ..validation import agent_tool, validate_range, validate_web_url
+from ..validation import agent_tool, validate_file_path, validate_range, validate_web_url
 
 
 def register_music_tools(mcp: MCPServer) -> None:
@@ -16,6 +16,13 @@ def register_music_tools(mcp: MCPServer) -> None:
         summary = api.music_summary(api.open_project(project))
         summary.pop("path")
         return summary
+
+    @tool
+    def analyze_track(path: str) -> dict:
+        """Analyse a candidate audio file before it is chosen (no project): tempo, drops, kick_strength, shorts_fit.
+        Use it on each fetched candidate to compare them."""
+        validate_file_path(path)
+        return api.analyze_track(path)
 
     @tool
     def recommend_music(limit: int = 10, region: str = "", resolve_urls: bool = False) -> dict:

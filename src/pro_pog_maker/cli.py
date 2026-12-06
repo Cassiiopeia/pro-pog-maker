@@ -62,7 +62,9 @@ def main(argv=None):
     s = P("lock", "lock a path"); s.add_argument("path")
     s = P("unlock", "unlock a path"); s.add_argument("path")
     P("analyze-clip", "read GG meta / estimate highlight")
-    P("analyze-music", "beats, drops")
+    P("analyze-music", "beats, drops of the project's music")
+    s = sub.add_parser("analyze-track", help="beats, drops, kick, shorts_fit of an audio file (compare candidates)")
+    s.add_argument("audio", nargs="+")
     P("auto", "auto edit draft (style, titles, drop sync)")
     s = P("resync", "re-sync drop from the current (human-edited) state"); s.add_argument("--drop-index", type=int)
     P("timeline", "show planned segments + sync error")
@@ -140,6 +142,8 @@ def _run(a) -> int:
         _out(api.set_lock(_proj(a), a.path, is_locked=c == "lock"))
     elif c == "analyze-clip":
         p = _proj(a); _out(api.analyze_clip(p))
+    elif c == "analyze-track":
+        _out([api.analyze_track(path) for path in a.audio] if len(a.audio) > 1 else api.analyze_track(a.audio[0]))
     elif c == "analyze-music":
         _out(api.music_summary(_proj(a)))
     elif c == "auto":

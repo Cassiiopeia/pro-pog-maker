@@ -4,6 +4,7 @@ CLI and MCP import only this module: LockedError is re-exported for their error 
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 from pathlib import Path
@@ -41,7 +42,11 @@ def create_project(path: str | Path, clip: str, music: str | None = None, style:
 
 
 def open_project(path: str | Path) -> Project:
-    return Project.load(path)
+    try:
+        return Project.load(path)
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"not a project file (*.pogproject.json): {path}; "
+                         "for an audio file use analyze_track / analyze-track") from error
 
 
 # ---------- analysis ----------
@@ -70,8 +75,28 @@ def clip_info(p: Project) -> ClipInfo:
     return ClipInfo.from_dict(d)
 
 
-def analyze_music_file(p: Project, force: bool = False) -> dict:
+def _analyze_audio(path: str) -> dict:
+    """Full analysis of one audio file plus shorts_fit (from tempo, top drop and kick strength)."""
     from ..music.analyze import analyze_music
+    from ..music.recommend import shorts_fit
+    a = analyze_music(path).to_dict()
+    top = a["drops"][0] if a["drops"] else None
+    a["shorts_fit"] = shorts_fit(a["tempo"], top and top["score"], top and top["time"], a.get("kick_strength"))
+    return a
+
+
+MUSIC_SUMMARY_KEYS = ("path", "duration", "tempo", "drops", "kick_strength", "shorts_fit")
+
+
+def analyze_track(path: str) -> dict:
+    """Analyse a candidate track before it is chosen (no project): same fields as music_summary."""
+    if not Path(path).is_file():
+        raise FileNotFoundError(f"audio file not found: {path}")
+    analysis = _analyze_audio(str(path))
+    return {key: analysis.get(key) for key in MUSIC_SUMMARY_KEYS} | {"beats": len(analysis["beats"])}
+
+
+def analyze_music_file(p: Project, force: bool = False) -> dict:
     mp = p.get("music.path")
     if not mp or not Path(mp).exists():
         raise FileNotFoundError(f"music file not found: {mp!r} (set music.path or fetch_music)")
@@ -79,11 +104,8 @@ def analyze_music_file(p: Project, force: bool = False) -> dict:
     stamp = os.path.getmtime(mp)
     if cur and not force and cur.get("path") == str(mp) and cur.get("_mtime") == stamp:
         return cur
-    a = analyze_music(mp).to_dict()
+    a = _analyze_audio(mp)
     a["_mtime"] = stamp
-    from ..music.recommend import shorts_fit
-    top = a["drops"][0] if a["drops"] else None
-    a["shorts_fit"] = shorts_fit(a["tempo"], top and top["score"], top and top["time"], a.get("kick_strength"))
     p.set_derived("analysis.music", a)
     if not p.get("music.title"):
         p.set_derived("music.title", Path(mp).stem)
@@ -94,8 +116,7 @@ def analyze_music_file(p: Project, force: bool = False) -> dict:
 def music_summary(p: Project) -> dict:
     """Re-analyse music.path and return what an agent needs (beat list reduced to a count)."""
     analysis = analyze_music_file(p, force=True)
-    keys = ("path", "duration", "tempo", "drops", "kick_strength", "shorts_fit")
-    return {key: analysis.get(key) for key in keys} | {"beats": len(analysis["beats"])}
+    return {key: analysis.get(key) for key in MUSIC_SUMMARY_KEYS} | {"beats": len(analysis["beats"])}
 
 
 # ---------- timeline ----------

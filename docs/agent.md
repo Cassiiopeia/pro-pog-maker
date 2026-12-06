@@ -34,6 +34,7 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 | set_fields | `set <proj> path=value… [--actor human]` | 경로 설정, 잠금 존중 |
 | lock | `lock/unlock <proj> <path>` | 잠금 |
 | analyze_clip / analyze_music | `analyze-clip` / `analyze-music` | 메타 / 비트·드랍 |
+| analyze_track | `analyze-track <audio…>` | 프로젝트 없이 후보 곡 분석(tempo·드랍·kick_strength·shorts_fit). 여러 후보 비교용 |
 | recommend_music | `recommend-music [--resolve]` | 차트 후보 (iTunes, YouTube API 키 선택, 로컬) |
 | search_music | `search-music [--mood montage\|phonk\|kick\|trending\|korean] [--query q]` | 지금 흥하는 곡을 용도별(매드무비·킥 강한 곡·쇼츠 유행)로 검색(YouTube) |
 | fetch_music | `fetch-music <url>` | yt-dlp 오디오 (개인 사용) |
@@ -91,4 +92,4 @@ OAuth 클라이언트는 앱이 내장한다(릴리스 exe: 릴리스 워크플�
 업로드 제목·설명·해시태그는 에이전트 자신의 모델로 쓴다: `metadata_prompt`(클립 사실로 만든 프롬프트, 상태 변경 없음) → 모델 실행 → `apply_metadata(response)`. 코드펜스·앞뒤 설명이 섞인 답도 JSON을 찾아 쓰고, 쓸 수 없는 답이면 템플릿 제목으로 채운다. 사람이 잠근 upload 필드는 바꾸지 않는다.
 
 ## 음원 선택 팁
-`recommend_music`(차트) + `search_music`(용도별 검색) 후보를 사람에게 보여주고, 고른 곡을 `fetch_music` → `analyze_music`. 분석 결과의 `kick_strength`(킥 펀치감), `shorts_fit`, 드랍 위치로 최종 선택을 돕는다.
+`recommend_music`(차트) + `search_music`(용도별 검색) 후보를 사람에게 보여주고, 후보마다 `fetch_music` → `analyze_track`으로 비교하고, 고른 곡을 `music.path`에 넣는다. 분석 결과의 `kick_strength`(킥 펀치감), `shorts_fit`, 드랍 위치로 최종 선택을 돕는다.

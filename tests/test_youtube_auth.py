@@ -40,7 +40,9 @@ def test_config_dir_client_is_ready(home):
 def test_connect_then_disconnect(home, monkeypatch):
     (home / "oauth_client.json").write_text(json.dumps(FAKE_CLIENT), encoding="utf-8")
     monkeypatch.setattr(auth, "_run_browser_flow", lambda client, open_browser: FakeCredentials())
-    monkeypatch.setattr(auth, "_fetch_channel", lambda credentials: {"id": "UC123", "title": "Cassiiopeia 새찬"})
+    monkeypatch.setattr(auth, "connected_channel", lambda service: {"channel_name": "Cassiiopeia 새찬",
+                                                                     "handle": "youtube.com/@x", "channel_id": "UC123"})
+    monkeypatch.setattr("googleapiclient.discovery.build", lambda *args, **kwargs: object())
     status = api.connect_youtube(open_browser=False)
     assert status["connected"] and status["channel_title"] == "Cassiiopeia 새찬"
     assert (home / "token.json").exists()

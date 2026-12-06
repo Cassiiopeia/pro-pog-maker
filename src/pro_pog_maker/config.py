@@ -18,8 +18,8 @@ DEFAULT_CONFIG = {
     "encoder": "",           # empty -> auto: libx264 > libopenh264 (bundled LGPL ffmpeg) > h264_mf/nvenc/qsv/amf
     "overlay": {
         "enabled": True,
-        "channel_name": "Cassiiopeia 새찬",
-        "handle": "youtube.com/@Cassiiopeia",
+        "channel_name": "",     # filled from the connected YouTube channel (agent/youtube_auth.py)
+        "handle": "",
         "logo_path": "",
         "template": "owner",
         "font_path": "",

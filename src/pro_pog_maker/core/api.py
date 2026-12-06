@@ -4,6 +4,7 @@ CLI and MCP import only this module: LockedError is re-exported for their error 
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 from pathlib import Path
@@ -41,7 +42,11 @@ def create_project(path: str | Path, clip: str, music: str | None = None, style:
 
 
 def open_project(path: str | Path) -> Project:
-    return Project.load(path)
+    try:
+        return Project.load(path)
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"not a project file (*.pogproject.json): {path}; "
+                         "for an audio file use analyze_track / analyze-track") from error
 
 
 # ---------- analysis ----------
@@ -70,8 +75,28 @@ def clip_info(p: Project) -> ClipInfo:
     return ClipInfo.from_dict(d)
 
 
-def analyze_music_file(p: Project, force: bool = False) -> dict:
+def _analyze_audio(path: str) -> dict:
+    """Full analysis of one audio file plus shorts_fit (from tempo, top drop and kick strength)."""
     from ..music.analyze import analyze_music
+    from ..music.recommend import shorts_fit
+    a = analyze_music(path).to_dict()
+    top = a["drops"][0] if a["drops"] else None
+    a["shorts_fit"] = shorts_fit(a["tempo"], top and top["score"], top and top["time"], a.get("kick_strength"))
+    return a
+
+
+MUSIC_SUMMARY_KEYS = ("path", "duration", "tempo", "drops", "kick_strength", "shorts_fit")
+
+
+def analyze_track(path: str) -> dict:
+    """Analyse a candidate track before it is chosen (no project): same fields as music_summary."""
+    if not Path(path).is_file():
+        raise FileNotFoundError(f"audio file not found: {path}")
+    analysis = _analyze_audio(str(path))
+    return {key: analysis.get(key) for key in MUSIC_SUMMARY_KEYS} | {"beats": len(analysis["beats"])}
+
+
+def analyze_music_file(p: Project, force: bool = False) -> dict:
     mp = p.get("music.path")
     if not mp or not Path(mp).exists():
         raise FileNotFoundError(f"music file not found: {mp!r} (set music.path or fetch_music)")
@@ -79,11 +104,8 @@ def analyze_music_file(p: Project, force: bool = False) -> dict:
     stamp = os.path.getmtime(mp)
     if cur and not force and cur.get("path") == str(mp) and cur.get("_mtime") == stamp:
         return cur
-    a = analyze_music(mp).to_dict()
+    a = _analyze_audio(mp)
     a["_mtime"] = stamp
-    from ..music.recommend import shorts_fit
-    top = a["drops"][0] if a["drops"] else None
-    a["shorts_fit"] = shorts_fit(a["tempo"], top and top["score"], top and top["time"], a.get("kick_strength"))
     p.set_derived("analysis.music", a)
     if not p.get("music.title"):
         p.set_derived("music.title", Path(mp).stem)
@@ -94,8 +116,7 @@ def analyze_music_file(p: Project, force: bool = False) -> dict:
 def music_summary(p: Project) -> dict:
     """Re-analyse music.path and return what an agent needs (beat list reduced to a count)."""
     analysis = analyze_music_file(p, force=True)
-    keys = ("path", "duration", "tempo", "drops", "kick_strength", "shorts_fit")
-    return {key: analysis.get(key) for key in keys} | {"beats": len(analysis["beats"])}
+    return {key: analysis.get(key) for key in MUSIC_SUMMARY_KEYS} | {"beats": len(analysis["beats"])}
 
 
 # ---------- timeline ----------
@@ -379,14 +400,33 @@ def probe_clip(path: str) -> dict:
     return read_clip(path).to_dict()
 
 
-def recommend_music(limit: int = 10, region: str | None = None, resolve_urls: bool = False) -> dict:
+def recommend_music(limit: int = 10, region: str | None = None, resolve_urls: bool = False,
+                    analyze_top: int = 0) -> dict:
+    """analyze_top=N downloads (fetch_music) and analyses the first N candidates to fill shorts_fit."""
     from ..music.recommend import recommend_music as recommend
-    return recommend(limit, region, resolve_urls=resolve_urls)
+    return _analyze_candidates(recommend(limit, region, resolve_urls=resolve_urls or analyze_top > 0), analyze_top)
 
 
-def search_music(query: str = "", mood: str = "montage", limit: int = 10) -> dict:
+def search_music(query: str = "", mood: str = "montage", limit: int = 10, analyze_top: int = 0) -> dict:
+    """analyze_top=N downloads (fetch_music) and analyses the first N candidates to fill shorts_fit."""
     from ..music.recommend import search_music as search
-    return search(query, mood, limit)
+    return _analyze_candidates(search(query, mood, limit), analyze_top)
+
+
+def _analyze_candidates(result: dict, analyze_top: int) -> dict:
+    """Fill path, tempo, kick_strength, est_drop and shorts_fit of the first analyze_top candidates; a candidate that
+    cannot be fetched or decoded keeps null values and gets analysis_error."""
+    for candidate in result["candidates"][:max(analyze_top, 0)]:
+        try:
+            path = candidate.get("path") or fetch_music(candidate["url"])
+            summary = analyze_track(path)
+        except Exception as error:  # yt-dlp raises its own DownloadError; one bad candidate must not end the list
+            candidate["analysis_error"] = f"{type(error).__name__}: {error}"[:200]
+            continue
+        drops = summary["drops"]
+        candidate.update(path=path, tempo=summary["tempo"], kick_strength=summary["kick_strength"],
+                         est_drop=drops[0]["time"] if drops else None, shorts_fit=summary["shorts_fit"], analyzed=True)
+    return result
 
 
 def fetch_music(url: str) -> str:

@@ -14,12 +14,13 @@ import contextlib
 import json
 import os
 import sys
+import warnings
 from pathlib import Path
 
 from ..config import config_dir, resource_dir
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload",
-          "https://www.googleapis.com/auth/youtube.readonly"]   # readonly: channel name for the status display
+# readonly: the connected channel's name and @handle (status display, overlay default) via channels.list mine=true
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"]
 CONNECT_TIMEOUT_SECONDS = 300
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 CLIENT_FILE_NAMES = ("oauth_client.json", "client_secret.json")
@@ -66,21 +67,21 @@ def youtube_status() -> dict:
     account = _read_account()
     has_token = token_path().exists()
     status = {"ready": client is not None, "client_source": source, "connected": has_token,
-              "channel_title": account.get("title") if has_token else None,
-              "channel_id": account.get("id") if has_token else None}
+              "channel_title": account.get("channel_name") if has_token else None,
+              "channel_id": account.get("channel_id") if has_token else None}
     if client is None:
         status["setup_hint"] = SETUP_HINT
     return status
 
 
 def connect_youtube(open_browser: bool = True) -> dict:
-    """Browser sign-in (account pick + consent) > token.json > channel name > status."""
+    """Browser sign-in (account pick + consent) > token.json > connected channel (status, overlay default) > status."""
     client, _source = find_oauth_client()
     if client is None:
         raise YouTubeAuthError(SETUP_HINT)
     credentials = _run_browser_flow(client, open_browser)
     _save_token(credentials)
-    _save_account(_fetch_channel(credentials))
+    remember_connected_channel(credentials=credentials)
     return youtube_status()
 
 
@@ -122,13 +123,43 @@ def _run_browser_flow(client: dict, open_browser: bool):
                                      timeout_seconds=CONNECT_TIMEOUT_SECONDS)
 
 
-def _fetch_channel(credentials) -> dict:
-    from googleapiclient.discovery import build
-    service = build("youtube", "v3", credentials=credentials, cache_discovery=False)
+def connected_channel(service) -> dict | None:
+    """Name and youtube.com/@handle of the channel the OAuth token belongs to, or None."""
     items = service.channels().list(part="snippet", mine=True).execute().get("items") or []
     if not items:
-        return {"id": None, "title": None}
-    return {"id": items[0]["id"], "title": items[0]["snippet"]["title"]}
+        return None
+    snippet = items[0]["snippet"]
+    custom_url = (snippet.get("customUrl") or "").strip()
+    handle = f"youtube.com/{custom_url if custom_url.startswith('@') else '@' + custom_url}" if custom_url else ""
+    return {"channel_name": snippet.get("title", ""), "handle": handle, "channel_id": items[0].get("id", "")}
+
+
+def remember_connected_channel(service=None, credentials=None) -> dict | None:
+    """Save the connected channel for the status display and put it into the overlay defaults that are still
+    empty (never overwrites). A failed lookup only warns: the connection itself is already saved."""
+    try:
+        if service is None:
+            from googleapiclient.discovery import build
+            service = build("youtube", "v3", credentials=credentials, cache_discovery=False)
+        channel = connected_channel(service)
+    except Exception as error:  # noqa: BLE001  a token without the readonly scope must not block the connection
+        warnings.warn(f"could not read the connected YouTube channel: {error}")
+        return None
+    if not channel:
+        return None
+    _save_account(channel)
+    _fill_overlay_defaults(channel)
+    return channel
+
+
+def _fill_overlay_defaults(channel: dict):
+    from ..config import load_config, save_config
+    cfg = load_config()
+    for key in ("channel_name", "handle"):
+        if not cfg["overlay"].get(key) and channel[key]:
+            cfg["overlay"][key] = channel[key]
+    cfg.setdefault("youtube", {})["channel_id"] = channel["channel_id"]
+    save_config(cfg)
 
 
 def _save_token(credentials):

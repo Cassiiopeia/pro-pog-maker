@@ -35,3 +35,20 @@ def test_undecodable_file_says_so(tmp_path):
     junk.write_bytes(b"\x1a\x45\xdf\xa3 not audio")
     with pytest.raises((ValueError, OSError)):
         analyze_music(str(junk))
+
+
+def test_analyze_track_without_project(tmp_path):
+    from pro_pog_maker.core import api
+    wav = tmp_path / "candidate.wav"
+    t_drop = make_demo_track(str(wav), bpm=128)
+    summary = api.analyze_track(str(wav))
+    assert set(summary) == {"path", "duration", "tempo", "drops", "kick_strength", "shorts_fit", "beats"}
+    assert abs(summary["drops"][0]["time"] - t_drop) < 0.4 and 0 <= summary["shorts_fit"] <= 1
+
+
+def test_audio_file_given_as_project_says_what_to_use(tmp_path):
+    from pro_pog_maker.core import api
+    audio = tmp_path / "x.webm"
+    audio.write_bytes(b"\x1a\x45\xdf\xa3\x9f\x42\x86\x81")
+    with pytest.raises(ValueError, match="analyze_track"):
+        api.open_project(audio)

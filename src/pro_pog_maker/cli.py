@@ -62,7 +62,9 @@ def main(argv=None):
     s = P("lock", "lock a path"); s.add_argument("path")
     s = P("unlock", "unlock a path"); s.add_argument("path")
     P("analyze-clip", "read GG meta / estimate highlight")
-    P("analyze-music", "beats, drops")
+    P("analyze-music", "beats, drops of the project's music")
+    s = sub.add_parser("analyze-track", help="beats, drops, kick, shorts_fit of an audio file (compare candidates)")
+    s.add_argument("audio", nargs="+")
     P("auto", "auto edit draft (style, titles, drop sync)")
     s = P("resync", "re-sync drop from the current (human-edited) state"); s.add_argument("--drop-index", type=int)
     P("timeline", "show planned segments + sync error")
@@ -87,8 +89,10 @@ def main(argv=None):
 
     s = sub.add_parser("recommend-music", help="trending track candidates")
     s.add_argument("--limit", type=int, default=10); s.add_argument("--region"); s.add_argument("--resolve", action="store_true")
+    s.add_argument("--analyze-top", type=int, default=0, help="download + analyse the first N (fills shorts_fit)")
     s = sub.add_parser("search-music", help="search what is popular now (mad movie / kick / trending / phonk / korean)")
     s.add_argument("--mood", default="montage"); s.add_argument("--query", default=""); s.add_argument("--limit", type=int, default=10)
+    s.add_argument("--analyze-top", type=int, default=0, help="download + analyse the first N (fills shorts_fit)")
     s = sub.add_parser("fetch-music", help="download audio from a URL (yt-dlp, personal use)"); s.add_argument("url")
     s = sub.add_parser("demo-music", help="write a synthetic build-up+drop test track"); s.add_argument("out")
     sub.add_parser("ui", help="open the UI").add_argument("project", nargs="?")
@@ -145,6 +149,8 @@ def _run(a) -> int:
         _out(api.set_lock(_proj(a), a.path, is_locked=c == "lock"))
     elif c == "analyze-clip":
         p = _proj(a); _out(api.analyze_clip(p))
+    elif c == "analyze-track":
+        _out([api.analyze_track(path) for path in a.audio] if len(a.audio) > 1 else api.analyze_track(a.audio[0]))
     elif c == "analyze-music":
         _out(api.music_summary(_proj(a)))
     elif c == "auto":
@@ -182,9 +188,9 @@ def _run(a) -> int:
         else:
             _out(api.connect_youtube(open_browser=not a.no_browser))
     elif c == "recommend-music":
-        _out(api.recommend_music(a.limit, a.region, resolve_urls=a.resolve))
+        _out(api.recommend_music(a.limit, a.region, resolve_urls=a.resolve, analyze_top=a.analyze_top))
     elif c == "search-music":
-        _out(api.search_music(a.query, a.mood, a.limit))
+        _out(api.search_music(a.query, a.mood, a.limit, analyze_top=a.analyze_top))
     elif c == "fetch-music":
         _out({"path": api.fetch_music(a.url)})
     elif c == "demo-music":

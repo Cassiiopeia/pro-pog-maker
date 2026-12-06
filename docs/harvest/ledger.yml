@@ -146,7 +146,8 @@ needs:
         scores: {fit: 5, maintenance: 4, deps: 1, windows: 4, quality: 5, tests: 3, extract: 4}
         total: 40
         decision: pip
-        take: ["beat_this.inference.File2Beats(checkpoint_path='final0', device='cpu', dbn=False) -> (beats, downbeats)"]
+        take: ["beat_this.inference.Audio2Beats(checkpoint_path='final0', device='cpu', dbn=False)(y, sr) -> (beats, downbeats)"]
+        landed: "#16 src/pro_pog_maker/music/analyze.py (extra `beats`, config beats_engine auto/beat_this/librosa)"
         why: "비트+다운비트 SOTA(ISMIR 2024). 코드와 공개 가중치 모두 MIT(README License 절). torch가 무거워 선택 설치(extra)로 둔다."
       - repo: ZiadAbdelkarim/beat-synced-edit
         url: https://github.com/ZiadAbdelkarim/beat-synced-edit

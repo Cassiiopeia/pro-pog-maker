@@ -308,6 +308,7 @@ needs:
           - "vertical_style.py: fit_filter(fit, w, h) cover/contain/squeeze 9:16 맞춤 (이미 이식: #12 render/layout.py::fit_chain)"
           - "flash_montage.py: item_filter 중 punch-in zoom, sway, zoom drift, 흰색 flash fade 필터 조각"
           - "render_edit.py: extract_clip, concatenate_clips, add_audio_to_video 흐름"
+        landed: "#19 src/pro_pog_maker/render/effects.py: sway_chain, anchored_crop (흰색 flash·push-in은 develop에 이미 있음: ffmpeg_render flash/ramp)"
         why: "ffmpeg 필터 문자열만으로 효과를 만든다. moviepy보다 훨씬 빠르고 의존성이 없다."
       - repo: Zulko/moviepy
         url: https://github.com/Zulko/moviepy

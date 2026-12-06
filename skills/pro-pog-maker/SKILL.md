@@ -12,7 +12,7 @@ MCP: `claude mcp add pro-pog-maker -- python -m pro_pog_maker.agent.mcp_server`
 CLI fallback: `pro-pog-maker <command>` (same names; prints JSON). Docs: `docs/agent.md`.
 
 ## Procedure
-1. **Get the clip location** (file or folder) from the user. Folder → `scan_clips` and let them pick.
+1. **Get the clip location** (file or folder) from the user. Folder → `recommend_clips` (ranked, with reasons) and let them pick.
 2. `create_project`, then `open_in_ui(project)` so the human's running window lists and opens it (no new window; `ui_running=false` means none is open). Then `recommend_music` and `search_music` (mood: montage/kick/phonk/trending). **Show candidates to the human and let them choose** (`ask_user` with the candidates as options); never pick for them. Offer `fetch_music(url)` or a local file.
 3. `set_fields music.path`, then `auto_edit`. Report style recommendation, length (25–38 s is best), drop sync error.
 4. **Wait for human tweaks** in the UI (volume, trim, length, style). Poll `get_pending_requests`; the UI updates live.

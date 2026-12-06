@@ -77,6 +77,7 @@ def choose_anchor(clip: ClipInfo, override: float | None = None) -> tuple[float,
             clusters.append([t])
     best = max(clusters, key=lambda c: (len(c), c[0]))
     info["kills_in_cluster"] = len(best)
+    info["cluster_span_sec"] = best[-1] - best[0]
     return best[0], info
 
 

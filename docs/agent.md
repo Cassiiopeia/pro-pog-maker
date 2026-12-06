@@ -29,6 +29,7 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 | MCP tool | CLI (`pro-pog-maker …`) | 설명 |
 |---|---|---|
 | scan_clips | `scan [folder] [--game --events-only]` | GG 클립 목록 + KILL/DEATH. 폴더를 안 주면 `clips_dir`, 그것도 없으면 SteelSeries GG Moments 저장 폴더(`moments_settings.captureDir`)를 찾아 `clips_dir`에 저장 |
+| recommend_clips | `recommend-clips [folder] [--limit 10]` | 쇼츠감 순위(점수 0~100: 멀티킬 수·간격, DEATH→KILL 반전, 저체력 킬, 추정 이벤트 감점) + 이유 + 추천 스타일. UI 클립 목록의 "쇼츠감 높은 순"과 같은 점수 |
 | create_project | `new <proj> --clip C [--music M]` | 프로젝트 생성 |
 | get_project | `show <proj>` | 압축 상태 |
 | set_fields | `set <proj> path=value… [--actor human]` | 경로 설정, 잠금 존중 |

@@ -509,6 +509,7 @@ needs:
         total: 43
         decision: pip
         take: ["qdarktheme.setup_theme('dark', custom_colors={'primary': ...})"]
+        landed: "#23 src/pro_pog_maker/ui/theme.py::apply_theme (pyqtdarktheme-fork setup_theme, primary #4a86f0, 앱 전용 QSS 추가; 미설치 시 기존 QSS + Fusion 다크 팔레트), pyproject ui extra"
         why: "가장 깔끔한 다크 테마. PyPI pyqtdarktheme 2.1.0은 Python<3.12라서 pyqtdarktheme-fork(MIT, <3.15)를 쓴다(같은 모듈명 qdarktheme)."
       - repo: ColinDuquesnoy/QDarkStyleSheet
         url: https://github.com/ColinDuquesnoy/QDarkStyleSheet

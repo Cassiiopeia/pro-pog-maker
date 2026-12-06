@@ -18,7 +18,7 @@ from ..media import AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, file_dialog_filter
 from .agent_panel import AgentPanel
 from .clip_panel import ClipPanel
 from .edit_panel import EditPanel
-from .theme import APP_NAME, QSS
+from .theme import APP_NAME, apply_theme
 from .preview import PreviewPlayer
 from .widgets import TimelineStrip, Worker
 
@@ -63,7 +63,7 @@ class MainWindow(QMainWindow):
 
     # ---------------- UI construction ----------------
     def _build(self):
-        self.setStyleSheet(QSS)
+        self.theme = apply_theme(QApplication.instance())
         split = QSplitter(self)
         self.setCentralWidget(split)
         self.clips = ClipPanel(self)

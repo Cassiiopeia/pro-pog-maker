@@ -93,3 +93,18 @@ def test_preview_player_loads_and_reports_duration(window, tmp_path):
     assert preview.player.duration() > 0 and preview.position.maximum() == preview.player.duration()
     assert preview.clock.text().endswith(format_clock(preview.player.duration()))
     assert format_clock(65_400) == "01:05"
+
+
+def test_theme_falls_back_without_pyqtdarktheme(monkeypatch):
+    import sys
+    from pro_pog_maker.ui.theme import QSS, apply_theme
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setitem(sys.modules, "qdarktheme", None)
+    assert apply_theme(app) == "fallback" and app.styleSheet() == QSS
+
+
+def test_theme_uses_pyqtdarktheme_when_installed():
+    pytest.importorskip("qdarktheme")
+    from pro_pog_maker.ui.theme import apply_theme
+    app = QApplication.instance() or QApplication([])
+    assert apply_theme(app) == "pyqtdarktheme" and "QPushButton#primary" in app.styleSheet()

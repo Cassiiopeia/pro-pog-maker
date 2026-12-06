@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-ui = ["PySide6"]
+ui = ["PySide6", "superqt>=0.6", "pyqtdarktheme-fork>=2.3"]
 mcp = ["mcp>=2"]
 upload = ["google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
 fetch = ["yt-dlp"]
@@ -22,7 +22,7 @@ trends = ["ytmusicapi>=1.10"]
 beats = ["beat-this>=1.0"]  # pulls torch (CPU ~200 MB); kept out of dev/all
 scenes = ["scenedetect>=0.7"]
 dev = ["pytest", "pyyaml", "ytmusicapi>=1.10", "scenedetect>=0.7", "pyinstaller", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
-all = ["PySide6", "mcp", "ytmusicapi>=1.10", "scenedetect>=0.7", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
+all = ["PySide6", "superqt>=0.6", "pyqtdarktheme-fork>=2.3", "mcp", "ytmusicapi>=1.10", "scenedetect>=0.7", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
 
 [project.scripts]
 pro-pog-maker = "pro_pog_maker.cli:main"

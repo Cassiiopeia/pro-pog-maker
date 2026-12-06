@@ -11,9 +11,11 @@ def register_project_tools(mcp: MCPServer) -> None:
     tool = agent_tool(mcp)
 
     @tool
-    def scan_clips(folder: str, game: str = "", events_only: bool = True, limit: int = 20) -> list[dict]:
-        """List game clips (GG Moments) in a folder with KILL/DEATH events. Humans usually pick the clip; use this to propose."""
-        validate_directory(folder)
+    def scan_clips(folder: str = "", game: str = "", events_only: bool = True, limit: int = 20) -> list[dict]:
+        """List game clips (GG Moments) in a folder with KILL/DEATH events. Humans usually pick the clip; use this to propose.
+        folder empty: the configured clips folder, else the GG Moments save folder."""
+        if folder:
+            validate_directory(folder)
         validate_range(limit, 1, 500, "limit")
         return api.scan_clips(folder, game=game or None, events_only=events_only, limit=limit)
 

@@ -1,4 +1,4 @@
-"""Right-hand "에이전트" tab: requests to the agent, its suggestion cards, activity log and undo."""
+"""Right-hand "에이전트" tab: agent question cards, requests to the agent, its suggestion cards, activity log and undo."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem, QLineEdit
 
 from ..core.project import Project
+from .question_panel import QuestionPanel
 
 if TYPE_CHECKING:
     from .app import MainWindow
@@ -17,6 +18,8 @@ class AgentPanel(QWidget):
         super().__init__()
         self.win = win
         v = QVBoxLayout(self)
+        self.question_panel = QuestionPanel()
+        v.addWidget(self.question_panel)
         v.addWidget(QLabel("에이전트에게 요청 (MCP get_pending_requests로 가져감)"))
         rr = QHBoxLayout()
         self.req_edit = QLineEdit()
@@ -49,6 +52,7 @@ class AgentPanel(QWidget):
         hr.addWidget(ub)
         v.addLayout(hr)
         self.log_list = QListWidget()
+        self.log_list.setMinimumHeight(140)
         v.addWidget(self.log_list, 1)
 
     def send_request(self):

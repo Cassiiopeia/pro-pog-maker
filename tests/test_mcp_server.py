@@ -6,10 +6,12 @@ from mcp_client import call_tool, list_tool_names  # noqa: E402
 
 from pro_pog_maker.core import api  # noqa: E402
 
-TOOLS = ["analyze_clip", "analyze_music", "auto_edit", "complete_request", "create_project", "fetch_music",
-         "get_history", "get_pending_requests", "get_project", "get_timeline", "lock", "pick_title",
-         "recommend_music", "render", "resync", "scan_clips", "search_music", "set_fields", "suggest",
-         "suggest_titles", "undo", "upload_short", "youtube_connect", "youtube_status"]
+TOOLS = ["analyze_clip", "analyze_music", "apply_metadata", "ask_user", "auto_edit", "complete_request",
+         "create_project", "fetch_music", "get_answers", "get_history", "get_pending_requests", "get_project",
+         "get_timeline", "list_ui_projects", "lock", "metadata_prompt", "open_in_ui", "pick_title", "recommend_music",
+         "render", "resync", "scan_clips", "search_music", "set_fields", "suggest", "suggest_titles", "undo",
+         "upload_short", "wait_answer", "youtube_connect",
+         "youtube_status"]
 
 
 @pytest.fixture
@@ -20,7 +22,7 @@ def project(tmp_path, monkeypatch):
     return str(api.create_project(tmp_path / "t.pogproject.json", str(clip)).path)
 
 
-def test_tool_list_is_unchanged_by_the_domain_split():
+def test_tool_list():
     assert list_tool_names() == TOOLS
 
 

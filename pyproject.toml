@@ -14,12 +14,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-ui = ["PySide6", "superqt>=0.6"]
+ui = ["PySide6", "superqt>=0.6", "pyqtdarktheme-fork>=2.3"]
 mcp = ["mcp>=2"]
 upload = ["google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
 fetch = ["yt-dlp"]
 dev = ["pytest", "pyinstaller", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
-all = ["PySide6", "superqt>=0.6", "mcp", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
+all = ["PySide6", "superqt>=0.6", "pyqtdarktheme-fork>=2.3", "mcp", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
 
 [project.scripts]
 pro-pog-maker = "pro_pog_maker.cli:main"

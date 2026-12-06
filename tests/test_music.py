@@ -1,4 +1,8 @@
+import shutil
+import subprocess
+
 import numpy as np
+import pytest
 from pro_pog_maker.music.synth import make_demo_track
 from pro_pog_maker.music.analyze import analyze_music
 
@@ -13,3 +17,21 @@ def test_drop_detection_synthetic(tmp_path):
     assert abs(best.time - t_drop) < 0.4, (best, t_drop, a.drops)
     # beat grid roughly 128 bpm
     assert abs(a.beat_period() - 60 / 128) < 0.03
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
+def test_webm_opus_from_fetch_music_is_analysed(tmp_path):
+    wav = tmp_path / "demo.wav"
+    t_drop = make_demo_track(str(wav), bpm=128)
+    webm = tmp_path / "demo.webm"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "libopus", "-b:a", "128k", str(webm)],
+                   check=True)
+    a = analyze_music(str(webm))
+    assert a.drops and abs(a.drops[0].time - t_drop) < 0.5
+
+
+def test_undecodable_file_says_so(tmp_path):
+    junk = tmp_path / "junk.webm"
+    junk.write_bytes(b"\x1a\x45\xdf\xa3 not audio")
+    with pytest.raises((ValueError, OSError)):
+        analyze_music(str(junk))

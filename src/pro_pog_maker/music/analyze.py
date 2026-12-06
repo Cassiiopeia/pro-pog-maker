@@ -12,7 +12,9 @@ from dataclasses import dataclass, field, asdict
 
 import numpy as np
 import librosa
+import soundfile as sf
 
+from ..media import load_audio
 from .beats import superflux_onset_env, track_beats, complete_beat_grid
 from .sections import energy_sections, find_top_segments, plateau_start, section_drop
 
@@ -148,8 +150,20 @@ def _engine_choice(engine: str | None) -> str:
         return "auto"
 
 
+def load_music(path: str) -> tuple[np.ndarray, int]:
+    """Mono audio at SR. libsndfile (wav, flac, ogg, mp3) first; ffmpeg for what it cannot open
+    (webm/opus from fetch_music, m4a)."""
+    try:
+        return librosa.load(path, sr=SR, mono=True)
+    except sf.LibsndfileError:
+        y = load_audio(path, sr=SR, track=0)
+    if y.size == 0:
+        raise ValueError(f"cannot decode audio (libsndfile and ffmpeg failed): {path}")
+    return y, SR
+
+
 def analyze_music(path: str, engine: str | None = None) -> MusicAnalysis:
-    y, sr = librosa.load(path, sr=SR, mono=True)
+    y, sr = load_music(path)
     duration = len(y) / sr
     engine = _engine_choice(engine)
     learned = None

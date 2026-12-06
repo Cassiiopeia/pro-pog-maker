@@ -145,8 +145,9 @@ def estimate_kills_from_template(path: str, template_path: str | None = None, mi
     if not tp or not Path(tp).exists():
         return []
     try:
-        from .audio_match import find_template, load_audio, load_game_audio
-        hits = find_template(load_game_audio(path), load_audio(tp, track=None), min_score=min_score)
+        from .audio_match import SR, find_template, load_game_audio
+        from ..media import load_audio
+        hits = find_template(load_game_audio(path), load_audio(tp, sr=SR, track=None), min_score=min_score)
     except Exception:
         return []
     return [t for t, _z in hits]

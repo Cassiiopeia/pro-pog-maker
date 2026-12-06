@@ -716,3 +716,39 @@ needs:
         why: "첫 실행 때 내려받는다. 오프라인 exe에 맞지 않는다."
     picks: [pyinstaller/pyinstaller, BtbN/FFmpeg-Builds]
     harvest_issues: [26]
+
+  # ---------------------------------------------------------------- #73
+  - issue: 73
+    need: "UI 표시(버튼·탭·잠금·재생·상태)를 이모지·문자 대신 일관된 선 아이콘으로, 오프라인 번들, Qt에서 색을 테마 토큰으로"
+    queries:
+      - "open source svg icon set line icons"
+      - "lucide vs phosphor vs material symbols"
+      - "pyside6 svg icon theme color"
+    candidates:
+      - repo: lucide-icons/lucide
+        url: https://github.com/lucide-icons/lucide
+        license: ISC
+        scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 5, tests: 4, extract: 5}
+        total: 49
+        decision: vendor
+        take: ["lucide-static@1.88.0 icons/*.svg 23개 (message-circle-question, folder-open, file-json, lock, lock-open, play, pause, square, sparkles, refresh-cw, film, clapperboard, music, send, check, x, undo-2, lightbulb, sliders-horizontal, bot, loader-circle, inbox, audio-lines)"]
+        why: "선 굵기·모서리가 일정한 24px 선 아이콘, 1,500개 이상, 매주 갱신. SVG의 currentColor를 테마 토큰으로 바꿔 QtSvg로 그리면 끝이라 의존성이 없다. ISC라 LICENSE만 동봉."
+        landed: "#73 src/pro_pog_maker/assets/icons/*.svg (+ LICENSE-lucide.txt), ui/icons.py"
+      - repo: phosphor-icons/core
+        url: https://github.com/phosphor-icons/core
+        license: MIT
+        scores: {fit: 4, maintenance: 4, deps: 5, windows: 5, quality: 5, tests: 3, extract: 4}
+        total: 42
+        decision: reject
+        why: "굵기 6종이 강점이지만 기본(regular) 모양이 Lucide보다 둥글고 장식적이라 편집기 조작부에는 덜 맞는다. 라이선스는 문제없음(MIT)."
+      - repo: google/material-design-icons
+        url: https://github.com/google/material-design-icons
+        license: Apache-2.0
+        scores: {fit: 3, maintenance: 4, deps: 5, windows: 5, quality: 4, tests: 2, extract: 3}
+        total: 36
+        decision: reject
+        why: "Material Symbols는 채워진 모양 기본이라 선 아이콘 톤과 다르고, 저장소가 커서 필요한 SVG만 골라내기 번거롭다. Apache-2.0이라 NOTICE 처리도 하나 더 필요."
+    notes: >-
+      한글 UI 폰트는 Pretendard(SIL OFL 1.1, orioncactus/pretendard v1.3.9)를 assets/fonts에 번들했다(코드가 아니라 폰트라 후보 비교 없이 OFL 확인만).
+    picks: [lucide-icons/lucide]
+    harvest_issues: [73]

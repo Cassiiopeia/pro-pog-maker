@@ -18,7 +18,7 @@ ui = ["PySide6"]
 mcp = ["mcp>=2"]
 upload = ["google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
 fetch = ["yt-dlp"]
-dev = ["pytest", "pyinstaller"]
+dev = ["pytest", "pyinstaller", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
 all = ["PySide6", "mcp", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
 
 [project.scripts]

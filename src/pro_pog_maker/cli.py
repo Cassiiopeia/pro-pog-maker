@@ -84,8 +84,10 @@ def main(argv=None):
 
     s = sub.add_parser("recommend-music", help="trending track candidates")
     s.add_argument("--limit", type=int, default=10); s.add_argument("--region"); s.add_argument("--resolve", action="store_true")
+    s.add_argument("--analyze-top", type=int, default=0, help="download + analyse the first N (fills shorts_fit)")
     s = sub.add_parser("search-music", help="search what is popular now (mad movie / kick / trending / phonk / korean)")
     s.add_argument("--mood", default="montage"); s.add_argument("--query", default=""); s.add_argument("--limit", type=int, default=10)
+    s.add_argument("--analyze-top", type=int, default=0, help="download + analyse the first N (fills shorts_fit)")
     s = sub.add_parser("fetch-music", help="download audio from a URL (yt-dlp, personal use)"); s.add_argument("url")
     s = sub.add_parser("demo-music", help="write a synthetic build-up+drop test track"); s.add_argument("out")
     sub.add_parser("ui", help="open the UI").add_argument("project", nargs="?")
@@ -174,9 +176,9 @@ def _run(a) -> int:
         _out(api.upload_short(_proj(a), privacy=a.privacy, publish_at=a.publish_at, confirm_public=a.yes_public,
                               dry_run=not a.go))
     elif c == "recommend-music":
-        _out(api.recommend_music(a.limit, a.region, resolve_urls=a.resolve))
+        _out(api.recommend_music(a.limit, a.region, resolve_urls=a.resolve, analyze_top=a.analyze_top))
     elif c == "search-music":
-        _out(api.search_music(a.query, a.mood, a.limit))
+        _out(api.search_music(a.query, a.mood, a.limit, analyze_top=a.analyze_top))
     elif c == "fetch-music":
         _out({"path": api.fetch_music(a.url)})
     elif c == "demo-music":

@@ -400,14 +400,33 @@ def probe_clip(path: str) -> dict:
     return read_clip(path).to_dict()
 
 
-def recommend_music(limit: int = 10, region: str | None = None, resolve_urls: bool = False) -> dict:
+def recommend_music(limit: int = 10, region: str | None = None, resolve_urls: bool = False,
+                    analyze_top: int = 0) -> dict:
+    """analyze_top=N downloads (fetch_music) and analyses the first N candidates to fill shorts_fit."""
     from ..music.recommend import recommend_music as recommend
-    return recommend(limit, region, resolve_urls=resolve_urls)
+    return _analyze_candidates(recommend(limit, region, resolve_urls=resolve_urls or analyze_top > 0), analyze_top)
 
 
-def search_music(query: str = "", mood: str = "montage", limit: int = 10) -> dict:
+def search_music(query: str = "", mood: str = "montage", limit: int = 10, analyze_top: int = 0) -> dict:
+    """analyze_top=N downloads (fetch_music) and analyses the first N candidates to fill shorts_fit."""
     from ..music.recommend import search_music as search
-    return search(query, mood, limit)
+    return _analyze_candidates(search(query, mood, limit), analyze_top)
+
+
+def _analyze_candidates(result: dict, analyze_top: int) -> dict:
+    """Fill path, tempo, kick_strength, est_drop and shorts_fit of the first analyze_top candidates; a candidate that
+    cannot be fetched or decoded keeps null values and gets analysis_error."""
+    for candidate in result["candidates"][:max(analyze_top, 0)]:
+        try:
+            path = candidate.get("path") or fetch_music(candidate["url"])
+            summary = analyze_track(path)
+        except Exception as error:  # yt-dlp raises its own DownloadError; one bad candidate must not end the list
+            candidate["analysis_error"] = f"{type(error).__name__}: {error}"[:200]
+            continue
+        drops = summary["drops"]
+        candidate.update(path=path, tempo=summary["tempo"], kick_strength=summary["kick_strength"],
+                         est_drop=drops[0]["time"] if drops else None, shorts_fit=summary["shorts_fit"], analyzed=True)
+    return result
 
 
 def fetch_music(url: str) -> str:

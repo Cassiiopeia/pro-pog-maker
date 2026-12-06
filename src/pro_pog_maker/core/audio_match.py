@@ -18,6 +18,7 @@ import subprocess
 import numpy as np
 
 from ..config import find_tool
+from ..media import load_audio
 
 SR = 16000
 MFCC_HOP = 128
@@ -32,16 +33,6 @@ def _probe_audio_streams(path: str) -> list[str]:
     ).stdout
     streams = json.loads(out.decode("utf-8", "replace") or "{}").get("streams", [])
     return [((s.get("tags") or {}).get("handler_name") or "") for s in streams]
-
-
-def load_audio(path: str, sr: int = SR, track: int | None = 0) -> np.ndarray:
-    """Mono float32 audio of one audio track (index among audio streams)."""
-    cmd = [find_tool("ffmpeg"), "-v", "error", "-i", str(path)]
-    if track is not None:
-        cmd += ["-map", f"0:a:{track}"]
-    cmd += ["-vn", "-ac", "1", "-ar", str(sr), "-f", "s16le", "-"]
-    raw = subprocess.run(cmd, capture_output=True, timeout=300).stdout
-    return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
 
 def game_audio_track(path: str, sr: int = 8000) -> int | None:

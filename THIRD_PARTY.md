@@ -1,5 +1,10 @@
 # THIRD_PARTY — 가져온 코드·출처 / Third-party code & attribution
 
+> 가져오는 절차: [`docs/harvest/README.md`](docs/harvest/README.md) · 후보·점수·결정 장부: [`docs/harvest/ledger.yml`](docs/harvest/ledger.yml) · 에이전트 절차: [`skills/oss-harvest/SKILL.md`](skills/oss-harvest/SKILL.md)
+>
+> 규칙 / Rules: 이식한 함수 위에 `# Ported from <repo>@<commit> <path>::<func> (<license>)` 주석 · 파일 벤더링은 `third_party/<name>/` + 원본 LICENSE · GPL 계열 프로그램은 별도 프로세스로만 · 새로 들어온 코드는 이 파일에 행 추가.
+
+
 PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` 해서 **LICENSE 파일을 직접 열어 확인**한 결과입니다
 (확인일 2026-12-06). / License files were opened and verified in the cloned repos on 2026-12-06.
 

@@ -1,0 +1,703 @@
+# OSS harvest ledger: every candidate we looked at, how it scored and what we decided.
+# Schema and rules: docs/harvest/README.md. Checked by tests/test_harvest_ledger.py.
+#
+# license: read from the repo's own LICENSE file on checked date (tools/harvest/probe.py),
+#          not from the API's guess. "none" = no LICENSE file.
+# scores:  0-5 per criterion; total = fit*3 + maintenance*2 + deps + windows + quality + tests + extract (max 50).
+#          Skipped when the gate already rules the candidate out (reject / idea for license reasons).
+# decision: pip | vendor | port | idea | tool | reject
+#          pip    = add as a dependency
+#          vendor = copy whole files into third_party/<name>/ with the original LICENSE
+#          port   = copy or adapt single functions with a source comment
+#          idea   = read it, write our own code, copy nothing
+#          tool   = run as a separate program (GPL family), never import or copy
+#          reject = not used
+# landed:  where it already lives in the app (set when the code is in develop).
+
+version: 1
+checked: 2026-12-06
+weights: {fit: 3, maintenance: 2, deps: 1, windows: 1, quality: 1, tests: 1, extract: 1}
+
+needs:
+  # ---------------------------------------------------------------- #2
+  - issue: 2
+    need: "GG(SteelSeries Moments) 클립에서 하이라이트 구간 찾기: 장면 변화, 오디오 피크, 킬 사운드"
+    queries:
+      - "SteelSeries Moments clips metadata json sqlite"
+      - "game highlight detection kill sound audio template matching python"
+      - "kill feed template matching opencv highlights"
+      - "scene change detection python library"
+      - "audio onset peak detection python"
+      - "게임 하이라이트 자동 추출 킬 사운드"
+    notes: >-
+      SteelSeries Moments의 메타데이터(태그·게임명) 포맷을 파싱하는 공개 오픈소스는 찾지 못했다.
+      메타는 ffprobe 태그와 저장 폴더 구조를 직접 조사해서 만든다(앱 이슈 #2에서).
+    candidates:
+      - repo: Breakthrough/PySceneDetect
+        url: https://github.com/Breakthrough/PySceneDetect
+        license: BSD-3-Clause
+        stars: 5768
+        last_push: 2026-12-05
+        scores: {fit: 4, maintenance: 5, deps: 3, windows: 5, quality: 5, tests: 5, extract: 5}
+        total: 45
+        decision: pip
+        take: ["scenedetect.detect(path, ContentDetector(threshold=27))", "AdaptiveDetector for camera-pan heavy game footage"]
+        why: "장면 변화 검출의 사실상 표준. 테스트·문서 충실, pip scenedetect[opencv-headless]로 바로 사용."
+      - repo: librosa/librosa
+        url: https://github.com/librosa/librosa
+        license: ISC
+        stars: 9664
+        last_push: 2026-12-04
+        scores: {fit: 4, maintenance: 5, deps: 3, windows: 5, quality: 5, tests: 5, extract: 5}
+        total: 45
+        decision: pip
+        take: ["librosa.onset.onset_strength", "librosa.feature.rms", "scipy.signal.find_peaks on the RMS curve for audio peaks"]
+        why: "오디오 피크(총성·폭발)는 RMS/onset 곡선의 피크로 충분. #3과 같은 의존성이라 추가 비용 없음."
+      - repo: bbc/audio-offset-finder
+        url: https://github.com/bbc/audio-offset-finder
+        license: Apache-2.0
+        stars: 241
+        last_push: 2026-10-02
+        scores: {fit: 4, maintenance: 4, deps: 4, windows: 4, quality: 4, tests: 4, extract: 4}
+        total: 40
+        decision: port
+        take: ["audio_offset_finder/audio_offset_finder.py: mfcc, cross_correlation, std_mfcc"]
+        why: "MFCC 교차상관으로 짧은 소리(킬 사운드 템플릿)가 긴 오디오 어디에 있는지 찾는다. 원본은 최고점 1개만 돌려주므로 여러 피크를 찾도록 고쳐 이식."
+      - repo: corp14x3/EZClips
+        url: https://github.com/corp14x3/EZClips
+        license: Apache-2.0
+        stars: 0
+        last_push: 2026-02-24
+        scores: {fit: 3, maintenance: 2, deps: 4, windows: 4, quality: 2, tests: 1, extract: 3}
+        total: 27
+        decision: idea
+        take: ["CS2 킬피드 템플릿 매칭 + 쿨다운 방식"]
+        why: "라이선스는 되지만 스타 0, 테스트 없음, CS2 전용. 화면 템플릿 매칭은 2차 후보로 아이디어만."
+      - repo: Flowtter/crispy
+        url: https://github.com/Flowtter/crispy
+        license: MIT
+        stars: 161
+        last_push: 2025-03-20
+        scores: {fit: 3, maintenance: 2, deps: 2, windows: 3, quality: 3, tests: 2, extract: 2}
+        total: 25
+        decision: idea
+        why: "신경망 킬 검출. 게임별 학습이 필요하고 무겁다."
+      - repo: worldveil/dejavu
+        url: https://github.com/worldveil/dejavu
+        license: MIT
+        stars: 6792
+        last_push: 2024-04-22
+        scores: {fit: 3, maintenance: 2, deps: 1, windows: 2, quality: 3, tests: 2, extract: 2}
+        total: 23
+        decision: reject
+        why: "오디오 지문 인식. MySQL/Postgres가 필요해 데스크톱 앱에 과함. audio-offset-finder가 더 가볍다."
+      - repo: Noah-Grimaldi/auto-gaming-montage-maker
+        url: https://github.com/Noah-Grimaldi/auto-gaming-montage-maker
+        license: none
+        stars: 64
+        last_push: 2024-08-09
+        decision: idea
+        why: "LICENSE 파일 없음: 코드 금지. 게임별 템플릿 매칭으로 하이라이트를 확인하는 발상만 참고."
+      - repo: curtyo18/ClipCutter
+        url: https://github.com/curtyo18/ClipCutter
+        license: none
+        stars: 1
+        last_push: 2026-05-17
+        decision: idea
+        why: "LICENSE 파일 없음: 코드 금지. OBS 리플레이 dry-run 검출 흐름만 참고."
+      - repo: MohamedKiouaz/fps-highlights
+        url: https://github.com/MohamedKiouaz/fps-highlights
+        license: none
+        stars: 2
+        last_push: 2025-08-20
+        decision: idea
+        why: "LICENSE 파일 없음."
+    picks: [Breakthrough/PySceneDetect, librosa/librosa, bbc/audio-offset-finder]
+    harvest_issues: [14, 15]
+
+  # ---------------------------------------------------------------- #3 beats
+  - issue: 3
+    need: "곡의 비트·다운비트·드랍 시점을 신뢰도와 함께 검출"
+    queries:
+      - "beat tracking downbeat python"
+      - "drop detection EDM python"
+      - "music structure analysis chorus drop"
+      - "beat synced video edit"
+      - "비트 검출 드랍 구간 파이썬"
+    candidates:
+      - repo: librosa/librosa
+        url: https://github.com/librosa/librosa
+        license: ISC
+        stars: 9664
+        last_push: 2026-12-04
+        scores: {fit: 3, maintenance: 5, deps: 4, windows: 5, quality: 5, tests: 5, extract: 5}
+        total: 43
+        decision: pip
+        take: ["librosa.beat.beat_track", "librosa.onset.onset_strength", "librosa.feature.rms"]
+        landed: "#12 pyproject 기본 의존성, music/analyze.py"
+        why: "기본 엔진. 다운비트는 없지만 가볍고 윈도우에서 문제없다."
+      - repo: CPJKU/beat_this
+        url: https://github.com/CPJKU/beat_this
+        license: MIT
+        stars: 512
+        last_push: 2026-05-28
+        scores: {fit: 5, maintenance: 4, deps: 1, windows: 4, quality: 5, tests: 3, extract: 4}
+        total: 40
+        decision: pip
+        take: ["beat_this.inference.File2Beats(checkpoint_path='final0', device='cpu', dbn=False) -> (beats, downbeats)"]
+        why: "비트+다운비트 SOTA(ISMIR 2024). 코드와 공개 가중치 모두 MIT(README License 절). torch가 무거워 선택 설치(extra)로 둔다."
+      - repo: ZiadAbdelkarim/beat-synced-edit
+        url: https://github.com/ZiadAbdelkarim/beat-synced-edit
+        license: MIT
+        stars: 15
+        last_push: 2026-08-08
+        scores: {fit: 4, maintenance: 3, deps: 4, windows: 4, quality: 3, tests: 1, extract: 5}
+        total: 35
+        decision: port
+        take: ["beat_map.py: find_top_segments (RMS 슬라이딩 윈도 + 겹침 배제로 가장 센 구간 N개)", "beat_map.py: analyze_audio의 peaks/valleys 계산부"]
+        why: "드랍 = 에너지가 가장 센 구간의 시작이라는 실용적 정의를 함수 하나로 갖고 있다. 의존성은 librosa뿐."
+      - repo: devbret/av-sync
+        url: https://github.com/devbret/av-sync
+        license: MIT
+        scores: {fit: 4, maintenance: 3, deps: 5, windows: 5, quality: 3, tests: 1, extract: 5}
+        total: 37
+        decision: port
+        take: ["avsync/beats.py: superflux_onset_env, track_beats (옥타브 폴딩), _complete_beat_grid"]
+        landed: "#12 src/pro_pog_maker/music/beats.py (THIRD_PARTY.md 기록됨)"
+        why: "SuperFlux 온셋 + 템포 옥타브 보정 + 빈 비트 채우기. librosa만으로 비트 격자를 안정화한다. 다운비트는 없음 → beat_this로 보강."
+      - repo: scherroman/mugen
+        url: https://github.com/scherroman/mugen
+        license: MIT
+        stars: 247
+        last_push: 2023-10-04
+        scores: {fit: 3, maintenance: 1, deps: 3, windows: 3, quality: 4, tests: 4, extract: 3}
+        total: 28
+        decision: idea
+        take: ["mugen/audio/Audio.py: beats(trim), onsets(backtrack) 이벤트 모델", "mugen/events/EventList.py 그룹/오프셋"]
+        why: "구조는 깔끔하지만 3년 멈춤, moviepy 1.x 기반. 이벤트 리스트 설계만 참고."
+      - repo: mir-aidj/all-in-one
+        url: https://github.com/mir-aidj/all-in-one
+        license: MIT
+        stars: 898
+        last_push: 2024-05-09
+        scores: {fit: 5, maintenance: 2, deps: 0, windows: 1, quality: 4, tests: 2, extract: 1}
+        total: 27
+        decision: idea
+        why: "구간 라벨(chorus 등)까지 주지만 NATTEN·madmom·demucs가 필요해 윈도우 설치가 사실상 어렵다."
+      - repo: moritzef/AutoCutter
+        url: https://github.com/moritzef/AutoCutter
+        license: MIT
+        stars: 7
+        last_push: 2020-03-12
+        scores: {fit: 2, maintenance: 0, deps: 3, windows: 3, quality: 2, tests: 0, extract: 1}
+        total: 15
+        decision: idea
+        why: "Java FFT 비트 검출. librosa가 더 낫다."
+      - repo: CPJKU/madmom
+        url: https://github.com/CPJKU/madmom
+        license: BSD-3-Clause (code) / CC-BY-NC-SA-4.0 (models)
+        stars: 1749
+        last_push: 2026-03-20
+        decision: reject
+        why: "모델 파일이 비상업(NC) 라이선스. PyPI 버전은 Python<3.10만 지원."
+      - repo: mjhydri/BeatNet
+        url: https://github.com/mjhydri/BeatNet
+        license: CC-BY-4.0
+        stars: 542
+        last_push: 2026-04-13
+        decision: idea
+        why: "코드에 CC-BY는 허용 목록 밖. madmom에도 의존."
+      - repo: MTG/essentia
+        url: https://github.com/MTG/essentia
+        license: AGPL-3.0
+        stars: 3835
+        last_push: 2026-11-18
+        decision: reject
+        why: "AGPL. 별도 프로세스로 쓸 만큼 필요한 기능도 없다."
+    picks: [librosa/librosa, devbret/av-sync, CPJKU/beat_this, ZiadAbdelkarim/beat-synced-edit]
+    harvest_issues: [16, 17]
+
+  # ---------------------------------------------------------------- #3 trends
+  - issue: 3
+    need: "유행곡 트렌드 소스: 곡 제목·아티스트와 YouTube URL을 얻는다, 오프라인 폴백"
+    queries:
+      - "youtube music charts api python"
+      - "spotify viral 50 api"
+      - "tiktok trending songs api"
+      - "deezer chart api"
+      - "apple music rss top songs"
+      - "유행곡 차트 API"
+    candidates:
+      - repo: sigma67/ytmusicapi
+        url: https://github.com/sigma67/ytmusicapi
+        license: MIT
+        stars: 3160
+        last_push: 2026-12-01
+        scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 5, tests: 4, extract: 5}
+        total: 49
+        decision: pip
+        take: ["YTMusic().get_charts(country='KR') -> videos/songs with videoId"]
+        why: "차트 결과에 videoId가 바로 있어 YouTube URL 요구를 그대로 충족. 비공식 API라 깨질 수 있으므로 캐시+폴백 필수."
+      - repo: googleapis/google-api-python-client
+        url: https://github.com/googleapis/google-api-python-client
+        license: Apache-2.0
+        stars: 8992
+        last_push: 2026-12-05
+        scores: {fit: 4, maintenance: 5, deps: 3, windows: 5, quality: 5, tests: 5, extract: 5}
+        total: 45
+        decision: pip
+        take: ["youtube.videos().list(chart='mostPopular', videoCategoryId='10', regionCode='KR')"]
+        why: "공식 API(쿼터 1). #8 업로드와 같은 클라이언트라 추가 의존성 없음. 음악 카테고리 인기 영상 = 2순위 소스."
+      - repo: api.deezer.com/chart
+        url: https://developers.deezer.com/api/chart
+        license: api-terms
+        scores: {fit: 3, maintenance: 4, deps: 5, windows: 5, quality: 4, tests: 0, extract: 5}
+        total: 36
+        decision: idea
+        why: "키 없이 동작(2026-12-06 확인). YouTube URL은 없어 검색으로 보완해야 한다. 3순위 폴백."
+      - repo: rss.applemarketingtools.com
+        url: https://rss.applemarketingtools.com
+        license: api-terms
+        scores: {fit: 3, maintenance: 4, deps: 5, windows: 5, quality: 4, tests: 0, extract: 5}
+        total: 36
+        decision: idea
+        landed: "#12 src/pro_pog_maker/music/recommend.py::_itunes (구 iTunes RSS 폴백 포함)"
+        why: "키 없이 국가별 인기곡. 리다이렉트(rss.marketingtools.apple.com)를 따라가야 하며 2026-12-06 curl로 502/504를 한 번씩 봤다(urllib은 200). YouTube URL이 없어 검색으로 보완. ytmusicapi가 videoId를 바로 줘서 1순위로 제안."
+      - repo: spotipy-dev/spotipy
+        url: https://github.com/spotipy-dev/spotipy
+        license: MIT
+        stars: 5487
+        last_push: 2026-06-29
+        decision: reject
+        why: "2024-11 Spotify 정책 변경으로 신규 앱은 Viral 50 같은 에디토리얼 플레이리스트를 읽을 수 없다."
+      - repo: davidteather/TikTok-Api
+        url: https://github.com/davidteather/TikTok-Api
+        license: MIT
+        stars: 6779
+        last_push: 2026-11-28
+        decision: reject
+        why: "playwright·ms_token 필요, 음악 차트 엔드포인트 없음, 자주 깨진다. TikTok Creative Center는 공식 API가 없다."
+    picks: [sigma67/ytmusicapi, googleapis/google-api-python-client]
+    harvest_issues: [18]
+
+  # ---------------------------------------------------------------- #4
+  - issue: 4
+    need: "9:16 렌더와 효과: 스피드램프, 줌 펀치, 플래시, 블러 배경, 자막 애니메이션"
+    queries:
+      - "ffmpeg vertical 9:16 blur background filter"
+      - "beat synced video edit ffmpeg zoom punch flash"
+      - "auto shorts generator python"
+      - "animated captions python word level"
+      - "moviepy speed ramp"
+      - "쇼츠 자동 편집 줌 플래시 효과"
+    candidates:
+      - repo: ZiadAbdelkarim/beat-synced-edit
+        url: https://github.com/ZiadAbdelkarim/beat-synced-edit
+        license: MIT
+        stars: 15
+        last_push: 2026-08-08
+        scores: {fit: 5, maintenance: 3, deps: 5, windows: 4, quality: 3, tests: 1, extract: 5}
+        total: 39
+        decision: port
+        take:
+          - "vertical_style.py: fit_filter(fit, w, h) cover/contain/squeeze 9:16 맞춤 (이미 이식: #12 render/layout.py::fit_chain)"
+          - "flash_montage.py: item_filter 중 punch-in zoom, sway, zoom drift, 흰색 flash fade 필터 조각"
+          - "render_edit.py: extract_clip, concatenate_clips, add_audio_to_video 흐름"
+        why: "ffmpeg 필터 문자열만으로 효과를 만든다. moviepy보다 훨씬 빠르고 의존성이 없다."
+      - repo: Zulko/moviepy
+        url: https://github.com/Zulko/moviepy
+        license: MIT
+        stars: 15270
+        last_push: 2026-08-26
+        scores: {fit: 4, maintenance: 4, deps: 3, windows: 5, quality: 4, tests: 5, extract: 4}
+        total: 41
+        decision: idea
+        why: "점수는 높지만 1080x1920 프레임을 파이썬에서 돌려 느리다. 효과는 ffmpeg 필터로 만들고 moviepy는 넣지 않는다(점수보다 성능 판단 우선, README '점수는 결정이 아니다')."
+      - repo: kkroening/ffmpeg-python
+        url: https://github.com/kkroening/ffmpeg-python
+        license: Apache-2.0
+        stars: 11028
+        last_push: 2024-08-04
+        scores: {fit: 3, maintenance: 2, deps: 5, windows: 5, quality: 4, tests: 4, extract: 5}
+        total: 36
+        decision: idea
+        why: "필터그래프 빌더지만 2년 멈춤. 필터 문자열 직접 조립으로 충분."
+      - repo: francozanardi/pycaps
+        url: https://github.com/francozanardi/pycaps
+        license: MIT
+        stars: 238
+        last_push: 2026-09-30
+        scores: {fit: 4, maintenance: 4, deps: 1, windows: 3, quality: 4, tests: 3, extract: 2}
+        total: 33
+        decision: idea
+        why: "CSS 단어 단위 애니메이션 자막. playwright+whisper가 필요해 무겁다. 자막은 ASS \\t 애니메이션으로 직접 만들고, 스타일 프리셋 구성만 참고."
+      - repo: scherroman/mugen
+        url: https://github.com/scherroman/mugen
+        license: MIT
+        stars: 247
+        last_push: 2023-10-04
+        scores: {fit: 3, maintenance: 1, deps: 2, windows: 3, quality: 4, tests: 4, extract: 3}
+        total: 27
+        decision: idea
+        take: ["mugen/video/effects.py FadeIn/FadeOut/Crossfade", "mugen/video/detection.py video_segment_has_cut"]
+        why: "moviepy 1.x 기반, 3년 멈춤."
+      - repo: mifi/editly
+        url: https://github.com/mifi/editly
+        license: MIT
+        stars: 5673
+        last_push: 2025-05-12
+        decision: idea
+        why: "Node/TypeScript. JSON 편집 명세와 전환 목록 설계만 참고."
+      - repo: divyaprakash0426/autoshorts
+        url: https://github.com/divyaprakash0426/autoshorts
+        license: Apache-2.0
+        stars: 212
+        last_push: 2026-11-05
+        decision: idea
+        why: "롱폼→세로 숏츠. 이번 차수에 코드 미검사, 2차 수확 후보."
+      - repo: WintrCat/autoshorts
+        url: https://github.com/WintrCat/autoshorts
+        license: MIT
+        stars: 59
+        last_push: 2024-07-02
+        decision: reject
+        why: "MIT 확인. 그러나 TypeScript 체스·퀴즈 숏츠 생성기라 게임 클립 편집과 무관."
+      - repo: WyattBlue/auto-editor
+        url: https://github.com/WyattBlue/auto-editor
+        license: Unlicense
+        stars: 6329
+        last_push: 2026-12-05
+        decision: idea
+        why: "Unlicense(퍼블릭 도메인)이지만 지금은 Nim으로 다시 쓰였다. 소리 크기 기반 자르기 발상만."
+      - repo: mfahsold/montage-ai
+        url: https://github.com/mfahsold/montage-ai
+        license: PolyForm-Noncommercial-1.0.0
+        stars: 72
+        last_push: 2026-03-09
+        decision: reject
+        why: "비상업 라이선스(MIT 아님 확인)."
+      - repo: JayWebtech/autoshorts
+        url: https://github.com/JayWebtech/autoshorts
+        license: none
+        stars: 1610
+        last_push: 2026-11-23
+        decision: idea
+        why: "LICENSE 파일 없음, Rust."
+      - repo: tavihalperin/AV-sync
+        url: https://github.com/tavihalperin/AV-sync
+        license: none
+        stars: 34
+        last_push: 2019-05-16
+        decision: idea
+        why: "동명 저장소. LICENSE 파일 없음. MIT인 av-sync는 devbret/av-sync(#3 비트 후보, 이미 이식됨)."
+    picks: [ZiadAbdelkarim/beat-synced-edit]
+    harvest_issues: [19]
+
+  # ---------------------------------------------------------------- #5
+  - issue: 5
+    need: "영상 편집 MCP 서버와 에이전트 제어 패턴, 프로젝트 상태 + undo"
+    queries:
+      - "MCP server video editing ffmpeg python"
+      - "fastmcp video"
+      - "awesome mcp servers video"
+      - "command pattern undo redo python json state"
+    candidates:
+      - repo: modelcontextprotocol/python-sdk
+        url: https://github.com/modelcontextprotocol/python-sdk
+        license: MIT
+        stars: 25075
+        last_push: 2026-12-01
+        scores: {fit: 5, maintenance: 5, deps: 4, windows: 5, quality: 5, tests: 5, extract: 5}
+        total: 49
+        decision: pip
+        take: ["mcp>=2: mcp.server.mcpserver.MCPServer, tool/resource 데코레이터, stdio transport"]
+        landed: "#12 src/pro_pog_maker/agent/mcp_server.py"
+        why: "공식 SDK. 서버 인터페이스를 포함해 별도 fastmcp 패키지가 필요 없다."
+      - repo: PrefectHQ/fastmcp
+        url: https://github.com/PrefectHQ/fastmcp
+        license: Apache-2.0
+        scores: {fit: 5, maintenance: 5, deps: 3, windows: 5, quality: 5, tests: 5, extract: 4}
+        total: 47
+        decision: reject
+        why: "좋지만 공식 SDK와 겹친다. 의존성 하나를 줄인다."
+      - repo: KyaniteLabs/kinocut
+        url: https://github.com/KyaniteLabs/kinocut
+        license: Apache-2.0
+        stars: 297
+        last_push: 2026-12-05
+        scores: {fit: 4, maintenance: 5, deps: 2, windows: 3, quality: 4, tests: 3, extract: 3}
+        total: 37
+        decision: idea
+        why: "(구 pastorsimon1798/mcp-video) 도구 90개 + search_tools 메타 도구. 도구가 많아질 때 검색 도구로 노출하는 패턴을 참고."
+      - repo: conneroisu/vfx-mcp
+        url: https://github.com/conneroisu/vfx-mcp
+        license: MIT
+        scores: {fit: 4, maintenance: 3, deps: 3, windows: 3, quality: 3, tests: 3, extract: 4}
+        total: 34
+        decision: port
+        take: ["src/vfx_mcp/tools/*: register_<domain>_tools(mcp) 도메인별 등록 구조", "src/vfx_mcp/core/validation.py 입력 검증 헬퍼", "tools/video_effects.py change_speed의 atempo 체인"]
+        why: "작고 읽기 쉬운 FastMCP 영상 서버. 구조와 검증 헬퍼를 이식. Python 3.13+ 전용 문법은 고친다."
+      - repo: video-db/Director
+        url: https://github.com/video-db/Director
+        license: MIT
+        stars: 1602
+        last_push: 2026-12-04
+        decision: reject
+        why: "VideoDB 클라우드에 묶인 에이전트 프레임워크. 로컬 앱과 맞지 않는다."
+      - repo: Kush36Agrawal/Video_Editor_MCP
+        url: https://github.com/Kush36Agrawal/Video_Editor_MCP
+        license: none
+        stars: 52
+        last_push: 2025-01-04
+        decision: idea
+        why: "LICENSE 파일 없음."
+      - repo: wmeints/media-editor
+        url: https://github.com/wmeints/media-editor
+        license: MIT
+        stars: 1
+        last_push: 2026-01-06
+        decision: reject
+        why: "스타 1, 기능이 vfx-mcp의 부분집합."
+    notes: >-
+      undo는 Qt QUndoStack 대신 상태 스냅샷(JSON) 스택으로 둔다: UI·CLI·MCP가 같은 상태 파일을 공유하므로
+      Qt에 묶이지 않는 쪽이 맞다. 오픈소스 코드를 가져올 필요 없는 크기.
+    picks: [modelcontextprotocol/python-sdk, conneroisu/vfx-mcp]
+    harvest_issues: [20]
+
+  # ---------------------------------------------------------------- #6
+  - issue: 6
+    need: "PySide6 영상 미리보기, 트림 타임라인 위젯, 깔끔한 다크 테마"
+    queries:
+      - "PySide6 video player trim range slider"
+      - "QRangeSlider pyside6"
+      - "pyside6 dark theme"
+      - "python video cutter qt"
+    candidates:
+      - repo: pyapp-kit/superqt
+        url: https://github.com/pyapp-kit/superqt
+        license: BSD-3-Clause
+        stars: 296
+        last_push: 2026-12-05
+        scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 5, tests: 5, extract: 5}
+        total: 50
+        decision: pip
+        take: ["superqt.QLabeledDoubleRangeSlider (트림 시작/끝)", "superqt.utils.qthrottled (스크럽 이벤트 스로틀)"]
+        why: "PySide6를 지원하는 두 손잡이 범위 슬라이더. 직접 만들 이유가 없다."
+      - repo: qt-for-python/examples/multimedia/player
+        url: https://doc.qt.io/qtforpython-6/examples/example_multimedia_player.html
+        license: BSD-3-Clause
+        scores: {fit: 4, maintenance: 5, deps: 5, windows: 4, quality: 4, tests: 2, extract: 5}
+        total: 42
+        decision: port
+        take: ["player.py: QMediaPlayer + QAudioOutput + QVideoWidget 연결, positionChanged/durationChanged 처리"]
+        why: "공식 예제(BSD-3). 미리보기 플레이어 뼈대로 이식."
+      - repo: 5yutan5/PyQtDarkTheme
+        url: https://github.com/5yutan5/PyQtDarkTheme
+        license: MIT
+        stars: 758
+        last_push: 2026-11-30
+        scores: {fit: 5, maintenance: 3, deps: 5, windows: 5, quality: 4, tests: 4, extract: 4}
+        total: 43
+        decision: pip
+        take: ["qdarktheme.setup_theme('dark', custom_colors={'primary': ...})"]
+        why: "가장 깔끔한 다크 테마. PyPI pyqtdarktheme 2.1.0은 Python<3.12라서 pyqtdarktheme-fork(MIT, <3.15)를 쓴다(같은 모듈명 qdarktheme)."
+      - repo: ColinDuquesnoy/QDarkStyleSheet
+        url: https://github.com/ColinDuquesnoy/QDarkStyleSheet
+        license: MIT (code) / CC-BY-4.0 (images)
+        stars: 3090
+        last_push: 2025-07-16
+        scores: {fit: 4, maintenance: 3, deps: 5, windows: 5, quality: 4, tests: 3, extract: 4}
+        total: 39
+        decision: reject
+        why: "예비 후보. 이미지가 CC-BY라 출처 표기가 하나 더 필요하고 모양이 덜 현대적."
+      - repo: UN-GCPDS/qt-material
+        url: https://github.com/UN-GCPDS/qt-material
+        license: BSD-2-Clause
+        stars: 2858
+        last_push: 2024-05-16
+        scores: {fit: 3, maintenance: 2, deps: 5, windows: 5, quality: 3, tests: 2, extract: 4}
+        total: 32
+        decision: reject
+        why: "머티리얼 스타일이 과하고 2년 멈춤."
+      - repo: ozmartian/vidcutter
+        url: https://github.com/ozmartian/vidcutter
+        license: GPL-3.0
+        stars: 2002
+        last_push: 2026-10-23
+        decision: idea
+        why: "GPL-3: 코드 금지. 썸네일 타임라인 UX만 참고."
+      - repo: mifi/lossless-cut
+        url: https://github.com/mifi/lossless-cut
+        license: GPL-2.0
+        stars: 46785
+        last_push: 2026-12-05
+        decision: idea
+        why: "GPL-2, Electron. 키보드 단축키·세그먼트 UX만 참고."
+      - repo: zhiyiYo/PyQt-Fluent-Widgets
+        url: https://github.com/zhiyiYo/PyQt-Fluent-Widgets
+        license: GPL-3.0
+        stars: 8190
+        last_push: 2026-11-01
+        decision: reject
+        why: "GPL-3(상용은 별도 라이선스). 앱 안에 import해야 하므로 사용 불가."
+    picks: [pyapp-kit/superqt, qt-for-python/examples/multimedia/player, 5yutan5/PyQtDarkTheme]
+    harvest_issues: [21, 22, 23]
+
+  # ---------------------------------------------------------------- #7
+  - issue: 7
+    need: "쇼츠 제목·훅 생성 프롬프트와 LLM 없이 동작하는 폴백"
+    queries:
+      - "youtube shorts title generator prompt"
+      - "shorts hook prompt template github"
+      - "social metadata generator title hashtags llm"
+      - "쇼츠 제목 훅 생성 프롬프트"
+    candidates:
+      - repo: harry0703/MoneyPrinterTurbo
+        url: https://github.com/harry0703/MoneyPrinterTurbo
+        license: MIT
+        stars: 147793
+        last_push: 2026-12-03
+        scores: {fit: 4, maintenance: 5, deps: 5, windows: 5, quality: 4, tests: 3, extract: 4}
+        total: 43
+        decision: port
+        take: ["app/services/llm.py: build_social_metadata_prompt, _parse_social_metadata, _fallback_social_metadata, _normalize_hashtags, _clamp_text"]
+        why: "제목·캡션·해시태그를 JSON으로 받는 프롬프트 + 파서 + LLM 실패 시 폴백까지 한 세트. 플랫폼별 길이 제한 표도 있다."
+      - repo: RayVentura/ShortGPT
+        url: https://github.com/RayVentura/ShortGPT
+        license: MIT
+        stars: 8248
+        last_push: 2025-02-10
+        scores: {fit: 4, maintenance: 2, deps: 5, windows: 5, quality: 3, tests: 1, extract: 5}
+        total: 35
+        decision: port
+        take: ["shortGPT/prompt_templates/yt_title_description.yaml (80자 제목, 이모지 2개 제한 규칙)"]
+        why: "YAML 프롬프트 하나만 가져오면 된다. 규칙 문구를 우리 템플릿에 합친다."
+      - repo: FujiwaraChoki/MoneyPrinter
+        url: https://github.com/FujiwaraChoki/MoneyPrinter
+        license: MIT
+        stars: 14288
+        last_push: 2026-03-26
+        scores: {fit: 3, maintenance: 3, deps: 5, windows: 5, quality: 3, tests: 1, extract: 4}
+        total: 33
+        decision: idea
+        take: ["Backend/gpt.py: generate_metadata"]
+        why: "MoneyPrinterTurbo가 같은 일을 더 잘한다."
+      - repo: SamurAIGPT/AI-Youtube-Shorts-Generator
+        url: https://github.com/SamurAIGPT/AI-Youtube-Shorts-Generator
+        license: MIT
+        scores: {fit: 2, maintenance: 3, deps: 3, windows: 4, quality: 3, tests: 1, extract: 3}
+        total: 26
+        decision: idea
+        why: "트랜스크립트에서 하이라이트 고르는 프롬프트. 게임 클립은 대사가 적어 맞지 않는다."
+      - repo: pandeymynk/clipcutter
+        url: https://github.com/pandeymynk/clipcutter
+        license: none
+        stars: 32
+        last_push: 2026-11-30
+        decision: idea
+        why: "LICENSE 파일 없음. 'hook + Gen Z captions' 발상만."
+    picks: [harry0703/MoneyPrinterTurbo, RayVentura/ShortGPT]
+    harvest_issues: [24]
+
+  # ---------------------------------------------------------------- #8
+  - issue: 8
+    need: "YouTube Data API 업로드(기본 비공개), OAuth, 재시도"
+    queries:
+      - "youtube upload python resumable oauth"
+      - "youtube data api upload video sample python3"
+      - "youtube uploader library"
+    candidates:
+      - repo: googleapis/google-api-python-client
+        url: https://github.com/googleapis/google-api-python-client
+        license: Apache-2.0
+        stars: 8992
+        last_push: 2026-12-05
+        scores: {fit: 5, maintenance: 5, deps: 3, windows: 5, quality: 5, tests: 5, extract: 5}
+        total: 48
+        decision: pip
+        take: ["googleapiclient.discovery.build('youtube','v3')", "MediaFileUpload(chunksize=-1, resumable=True)", "google_auth_oauthlib.flow.InstalledAppFlow.run_local_server"]
+        landed: "#12 src/pro_pog_maker/agent/upload.py (resumable, 재시도 없음 → #25)"
+        why: "공식 클라이언트. 래퍼 라이브러리를 쓸 이유가 없다."
+      - repo: developers.google.com/youtube/v3/guides/uploading_a_video
+        url: https://developers.google.com/youtube/v3/guides/uploading_a_video
+        license: Apache-2.0
+        scores: {fit: 5, maintenance: 3, deps: 5, windows: 5, quality: 3, tests: 1, extract: 5}
+        total: 40
+        decision: port
+        take: ["resumable_upload(): next_chunk 루프, RETRIABLE_STATUS_CODES, 지수 백오프"]
+        why: "Google 개발자 문서의 코드 샘플은 Apache-2.0(사이트 정책). 원본은 Python 2(httplib)라 Python 3로 고쳐 이식."
+      - repo: youtube/api-samples
+        url: https://github.com/youtube/api-samples
+        license: none
+        stars: 6034
+        last_push: 2026-11-18
+        decision: idea
+        why: "저장소 루트에 LICENSE 파일이 없다. 같은 코드의 문서판(Apache-2.0)을 출처로 쓴다."
+      - repo: pillargg/youtube-upload
+        url: https://github.com/pillargg/youtube-upload
+        license: MIT
+        decision: reject
+        why: "MIT지만 공식 클라이언트 위의 얇은 래퍼. 의존성 추가 가치 없음."
+      - repo: tokland/youtube-upload
+        url: https://github.com/tokland/youtube-upload
+        license: GPL-3.0 (README only, no LICENSE file)
+        stars: 2189
+        last_push: 2024-04-25
+        decision: reject
+        why: "README에 GPLv3 명시(LICENSE 파일은 없음). 코드 금지, 멈춤."
+      - repo: redianmarku/youtube-video-uploader
+        url: https://github.com/redianmarku/youtube-video-uploader
+        license: none
+        stars: 22
+        last_push: 2024-08-23
+        decision: idea
+        why: "검색 결과는 MIT라 했지만 LICENSE 파일이 없다."
+    picks: [googleapis/google-api-python-client, developers.google.com/youtube/v3/guides/uploading_a_video]
+    harvest_issues: [25]
+
+  # ---------------------------------------------------------------- #10
+  - issue: 10
+    need: "PyInstaller exe에 ffmpeg/ffprobe 동봉, 라이선스 고지"
+    queries:
+      - "pyinstaller bundle ffmpeg binary"
+      - "imageio-ffmpeg pyinstaller"
+      - "static ffmpeg python package"
+      - "ffmpeg windows builds license lgpl gpl"
+    candidates:
+      - repo: pyinstaller/pyinstaller
+        url: https://github.com/pyinstaller/pyinstaller
+        license: GPL-2.0 (with bootloader exception; COPYING.txt also lists Apache-2.0 parts)
+        stars: 13177
+        last_push: 2026-12-06
+        scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 5, tests: 5, extract: 5}
+        total: 50
+        decision: tool
+        take: ["pyinstaller --onedir --add-binary 'vendor/ffmpeg/ffmpeg.exe;bin' --add-binary 'vendor/ffmpeg/ffprobe.exe;bin'"]
+        why: "빌드 도구로만 쓴다. bootloader 예외 덕분에 만든 exe는 GPL이 되지 않는다."
+      - repo: BtbN/FFmpeg-Builds
+        url: https://github.com/BtbN/FFmpeg-Builds
+        license: MIT (build scripts) / GPL-3.0 (gpl binaries)
+        scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 4, tests: 3, extract: 5}
+        total: 47
+        decision: tool
+        take: ["ffmpeg-master-latest-win64-gpl.zip 의 bin/ffmpeg.exe, bin/ffprobe.exe"]
+        why: "ffmpeg와 ffprobe를 둘 다 준다. libx264가 필요해 gpl 빌드. 별도 실행파일(subprocess)로만 부르고 LICENSE와 소스 위치를 THIRD_PARTY.md에 고지."
+      - repo: imageio/imageio-ffmpeg
+        url: https://github.com/imageio/imageio-ffmpeg
+        license: BSD-2-Clause
+        stars: 309
+        last_push: 2026-11-26
+        scores: {fit: 3, maintenance: 5, deps: 4, windows: 5, quality: 5, tests: 4, extract: 5}
+        total: 42
+        decision: pip
+        take: ["imageio_ffmpeg.get_ffmpeg_exe() 개발 환경 폴백"]
+        why: "pip 하나로 ffmpeg 실행파일을 준다. 하지만 ffprobe가 없어 배포용으로는 부족. 개발용 폴백으로만."
+      - repo: zackees/static-ffmpeg
+        url: https://github.com/zackees/static-ffmpeg
+        license: MIT
+        scores: {fit: 2, maintenance: 4, deps: 4, windows: 5, quality: 3, tests: 2, extract: 4}
+        total: 32
+        decision: reject
+        why: "첫 실행 때 내려받는다. 오프라인 exe에 맞지 않는다."
+    picks: [pyinstaller/pyinstaller, BtbN/FFmpeg-Builds]
+    harvest_issues: [26]

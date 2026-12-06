@@ -12,7 +12,7 @@ from ..core import api
 from ..core.meta import ClipInfo
 from .widgets import Worker
 
-NO_CLIPS_FOLDER_HINT = "클립 폴더가 아직 없습니다. '폴더 열기…'로 GG 클립 폴더를 고르세요"
+NO_CLIPS_FOLDER_HINT = "클립 폴더를 찾지 못했습니다. '폴더 열기…'로 GG 클립 폴더를 고르세요"
 
 if TYPE_CHECKING:
     from .app import MainWindow

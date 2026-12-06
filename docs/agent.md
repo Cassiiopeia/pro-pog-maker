@@ -28,7 +28,7 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 
 | MCP tool | CLI (`pro-pog-maker …`) | 설명 |
 |---|---|---|
-| scan_clips | `scan <folder> [--game --events-only]` | GG 클립 목록 + KILL/DEATH |
+| scan_clips | `scan [folder] [--game --events-only]` | GG 클립 목록 + KILL/DEATH. 폴더를 안 주면 `clips_dir`, 그것도 없으면 SteelSeries GG Moments 저장 폴더(`moments_settings.captureDir`)를 찾아 `clips_dir`에 저장 |
 | create_project | `new <proj> --clip C [--music M]` | 프로젝트 생성 |
 | get_project | `show <proj>` | 압축 상태 |
 | set_fields | `set <proj> path=value… [--actor human]` | 경로 설정, 잠금 존중 |

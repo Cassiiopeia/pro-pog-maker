@@ -1,14 +1,34 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-06T18:54:38Z",
-    "currentVersion": "0.3.0",
+    "lastUpdated": "2026-12-06T19:11:50Z",
+    "currentVersion": "0.3.1",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 2
+    "totalReleases": 3
   },
   "releases": [
+    {
+      "version": "0.3.1",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-06",
+      "pr_number": 100,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **Bug fixes**\n  * Answers to the agent's questions are no longer lost from the activity log\n  * Project files are read and replaced safely while another program is saving them",
+      "parsed_changes": {
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Answers to the agent's questions are no longer lost from the activity log",
+            "Project files are read and replaced safely while another program is saving them"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.3.0",
       "project_type": "python",

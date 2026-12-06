@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pro-pog-maker"
-version = "0.3.0"
+version = "0.3.1"
 description = "PRO-POG-MAKER: game clips -> beat-drop synced 9:16 shorts (human + agent harness)"
 readme = "README.md"
 license = { text = "MIT" }

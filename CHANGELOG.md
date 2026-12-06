@@ -1,7 +1,17 @@
 # Changelog
 
-**Current version:** 0.3.0  
-**Last updated:** 2026-12-06T18:54:38Z  
+**Current version:** 0.3.1  
+**Last updated:** 2026-12-06T19:11:50Z  
+
+---
+
+## [0.3.1] - 2026-12-06
+
+**PR:** #100  
+
+**Bug fixes**
+- Answers to the agent's questions are no longer lost from the activity log
+- Project files are read and replaced safely while another program is saving them
 
 ---
 

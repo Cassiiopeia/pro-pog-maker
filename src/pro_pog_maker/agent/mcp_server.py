@@ -118,10 +118,8 @@ def get_timeline(project: str) -> dict:
 
 @mcp.tool()
 def suggest_titles(project: str) -> list[dict]:
-    """Template-based assertive title candidates for this clip + style (offline)."""
-    p = _p(project)
-    api.auto_edit(p)
-    return p.get("title.candidates")
+    """Template-based assertive title candidates for this clip + style (offline). Changes no other field."""
+    return api.title_candidates(_p(project))
 
 
 @mcp.tool()

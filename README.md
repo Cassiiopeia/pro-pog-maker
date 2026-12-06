@@ -87,6 +87,6 @@ Chart APIs give no audio, so drop position and "shorts fit" appear after a song 
 ---
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.3.0 (2026-12-06)
+## Latest version : v0.3.1 (2026-12-06)
 
 [View the full version history](CHANGELOG.md)

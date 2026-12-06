@@ -7,6 +7,7 @@ import numpy as np
 import librosa
 
 from .beats import superflux_onset_env, track_beats, complete_beat_grid
+from .sections import energy_sections, find_top_segments, plateau_start, section_drop
 
 SR = 22050
 HOP = 512
@@ -29,6 +30,7 @@ class MusicAnalysis:
     drops: list[Drop] = field(default_factory=list)
     energy: list[float] = field(default_factory=list)   # 10 Hz normalised curve for UI
     kick_strength: float = 0.0                           # 0..1: how punchy the low end hits on the beat
+    sections: list[dict] = field(default_factory=list)   # most energetic 30 s windows, ranked (music/sections.py)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -132,6 +134,14 @@ def analyze_music(path: str) -> MusicAnalysis:
     down = pick_downbeats(beats, onset_low[idx])
     cands = beats  # drops can start on any beat; downbeats are informational
     drops = detect_drops(all_s, low_s, frame_t, cands)
+    sections = energy_sections(frame_t, all_s, length_sec=min(30.0, duration * 0.5))
+    if not drops:  # no build/drop in the song: the drop is where its loudest 4 bars start
+        bar = 4 * float(np.median(np.diff(beats))) if len(beats) > 1 else 2.0
+        top = find_top_segments(frame_t, all_s, target_duration=4 * bar, num_segments=1)
+        top[0]["start"] = plateau_start(frame_t, all_s, top[0]["start"], window=4 * bar, step=bar)
+        t_sec = section_drop(top, down, beats)
+        if t_sec is not None:
+            drops = [Drop(time=t_sec, score=1.0, kind="section")]
 
     # UI energy curve @10Hz
     step = int(round(0.1 * sr / HOP)) or 1
@@ -141,4 +151,5 @@ def analyze_music(path: str) -> MusicAnalysis:
         path=str(path), duration=round(duration, 3), tempo=round(float(tempo), 2),
         beats=[round(float(b), 4) for b in beats], downbeats=[round(float(b), 4) for b in down],
         drops=drops, energy=[round(float(v), 3) for v in e], kick_strength=kick_strength(onset_low, idx),
+        sections=sections,
     )

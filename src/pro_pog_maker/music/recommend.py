@@ -1,0 +1,154 @@
+"""Music recommendation: pluggable chart providers -> candidates (title, artist, YouTube URL, est. drop, shorts fit).
+
+Providers (all public/offline-safe; keys optional):
+  itunes       Apple/iTunes top songs RSS (no key)
+  youtube_api  YouTube Data API v3 mostPopular, music category (needs config recommend.youtube_api_key)
+  local        audio files in config music_dirs (no network)
+Add your own with `register_provider(name, fn)`; fn(region, limit, cfg) -> list[dict(title, artist, url?)].
+The app never ships or bundles copyrighted music: candidates are references; fetching is an explicit
+user action (`fetch_music`, yt-dlp, personal use).
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Callable
+
+import requests
+
+from ..config import config_dir, load_config
+
+UA = {"User-Agent": "pro-pog-maker/0.1"}
+PROVIDERS: dict[str, Callable] = {}
+
+
+def register_provider(name: str, fn: Callable):
+    PROVIDERS[name] = fn
+
+
+def _itunes(region: str, limit: int, cfg: dict) -> list[dict]:
+    out = []
+    # modern Apple RSS (marketing tools) first, legacy iTunes RSS as fallback
+    for url in (f"https://rss.applemarketingtools.com/api/v2/{region}/music/most-played/{limit}/songs.json",
+                f"https://itunes.apple.com/{region}/rss/topsongs/limit={limit}/json"):
+        try:
+            r = requests.get(url, headers=UA, timeout=10)
+            if r.status_code != 200:
+                continue
+            j = r.json()
+            if "feed" in j and "results" in j["feed"]:
+                for i, s in enumerate(j["feed"]["results"], 1):
+                    out.append({"title": s["name"], "artist": s["artistName"], "rank": i, "source": "itunes"})
+            elif "feed" in j and "entry" in j["feed"]:
+                for i, s in enumerate(j["feed"]["entry"], 1):
+                    out.append({"title": s["im:name"]["label"], "artist": s["im:artist"]["label"], "rank": i,
+                                "source": "itunes"})
+            if out:
+                return out
+        except Exception:
+            continue
+    return out
+
+
+def _youtube_api(region: str, limit: int, cfg: dict) -> list[dict]:
+    key = (cfg.get("youtube_api_key") or "").strip()
+    if not key:
+        return []
+    r = requests.get("https://www.googleapis.com/youtube/v3/videos", headers=UA, timeout=10, params={
+        "part": "snippet", "chart": "mostPopular", "videoCategoryId": "10", "regionCode": region.upper(),
+        "maxResults": min(limit, 50), "key": key})
+    r.raise_for_status()
+    out = []
+    for i, it in enumerate(r.json().get("items", []), 1):
+        out.append({"title": it["snippet"]["title"], "artist": it["snippet"]["channelTitle"], "rank": i,
+                    "url": f"https://www.youtube.com/watch?v={it['id']}", "source": "youtube_api"})
+    return out
+
+
+def _local(region: str, limit: int, cfg: dict) -> list[dict]:
+    out = []
+    for d in load_config().get("music_dirs", []):
+        for f in sorted(Path(d).glob("*")):
+            if f.suffix.lower() in (".mp3", ".wav", ".m4a", ".flac", ".ogg"):
+                out.append({"title": f.stem, "artist": "local", "rank": len(out) + 1, "path": str(f), "source": "local"})
+    return out[:limit]
+
+
+PROVIDERS.update({"itunes": _itunes, "youtube_api": _youtube_api, "local": _local})
+
+
+def resolve_youtube(query: str) -> dict | None:
+    """Find a YouTube URL for 'artist title' via yt-dlp search (no key)."""
+    try:
+        import yt_dlp
+        with yt_dlp.YoutubeDL({"quiet": True, "skip_download": True, "extract_flat": True, "noplaylist": True}) as y:
+            res = y.extract_info(f"ytsearch1:{query} audio", download=False)
+        e = (res.get("entries") or [None])[0]
+        if e:
+            return {"url": e.get("url") or f"https://www.youtube.com/watch?v={e.get('id')}",
+                    "duration": e.get("duration"), "yt_title": e.get("title")}
+    except Exception:
+        return None
+    return None
+
+
+def shorts_fit(tempo: float | None, drop_strength: float | None, drop_time: float | None) -> float:
+    """0..1 heuristic: shorts like 100-150 bpm, a clear drop, and a drop early enough to start the short there."""
+    if tempo is None:
+        return 0.5
+    bpm = tempo if tempo >= 90 else tempo * 2
+    tempo_fit = max(0.0, 1 - abs(bpm - 128) / 60)
+    drop_fit = drop_strength or 0.0
+    pos_fit = 1.0 if drop_time and 8 <= drop_time <= 75 else 0.5
+    return round(0.35 * tempo_fit + 0.45 * drop_fit + 0.2 * pos_fit, 2)
+
+
+def recommend_music(limit: int = 10, region: str | None = None, providers: list[str] | None = None,
+                    resolve_urls: bool = False, mood: str | None = None) -> dict:
+    cfg = load_config()["recommend"]
+    region = region or cfg.get("region", "kr")
+    names = providers or cfg.get("providers", ["itunes"])
+    cands, errors = [], {}
+    for n in names:
+        fn = PROVIDERS.get(n)
+        if not fn:
+            errors[n] = "unknown provider"
+            continue
+        try:
+            got = fn(region, limit, cfg)
+            if not got:
+                errors[n] = "no results (offline, or API key missing)"
+            cands += got
+        except Exception as e:  # network/provider failures must not break the agent loop
+            errors[n] = f"{type(e).__name__}: {e}"
+    seen, uniq = set(), []
+    for c in cands:
+        k = re.sub(r"\W+", "", f"{c['title']}{c['artist']}".lower())
+        if k not in seen:
+            seen.add(k)
+            uniq.append(c)
+    uniq = uniq[:limit]
+    for c in uniq:
+        if resolve_urls and not c.get("url") and not c.get("path"):
+            r = resolve_youtube(f"{c['artist']} {c['title']}")
+            if r:
+                c.update(r)
+        c.setdefault("est_drop", None)
+        c["shorts_fit"] = shorts_fit(None, None, None)
+    cache = config_dir() / "recommend_cache.json"
+    if uniq:
+        cache.write_text(json.dumps(uniq, ensure_ascii=False), encoding="utf-8")
+    return {"region": region, "providers": names, "candidates": uniq, "errors": errors,
+            "hint": "pick one, then fetch_music(url) or give a local file; analyze_music fills est. drop + shorts_fit."}
+
+
+def fetch_music(url: str, dest_dir: str | None = None) -> str:
+    """Download audio from a URL with yt-dlp (personal use; the user chose the track)."""
+    import yt_dlp
+    d = Path(dest_dir) if dest_dir else config_dir() / "music_cache"
+    d.mkdir(parents=True, exist_ok=True)
+    opts = {"format": "bestaudio/best", "outtmpl": str(d / "%(id)s.%(ext)s"), "quiet": True, "noplaylist": True}
+    with yt_dlp.YoutubeDL(opts) as y:
+        info = y.extract_info(url, download=True)
+        return y.prepare_filename(info)

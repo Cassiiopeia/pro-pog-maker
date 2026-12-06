@@ -1,4 +1,11 @@
-"""Music analysis: beats, downbeats, drops (sudden energy rise after a build/break)."""
+"""Music analysis: beats, downbeats, drops (sudden energy rise after a build/break).
+
+Beat engines:
+  beat_this  CPJKU/beat_this (MIT, code and published weights), optional extra `beats` (torch).
+             Learns beats AND downbeats; the checkpoint (77 MB) downloads on first use.
+  librosa    always available: av-sync SuperFlux beat grid + low-band phase heuristic for downbeats.
+config `beats_engine`: "auto" (beat_this when installed and loadable, else librosa) | "beat_this" | "librosa".
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict
@@ -7,6 +14,7 @@ import numpy as np
 import librosa
 
 from .beats import superflux_onset_env, track_beats, complete_beat_grid
+from .sections import energy_sections, find_top_segments, plateau_start, section_drop
 
 SR = 22050
 HOP = 512
@@ -29,6 +37,8 @@ class MusicAnalysis:
     drops: list[Drop] = field(default_factory=list)
     energy: list[float] = field(default_factory=list)   # 10 Hz normalised curve for UI
     kick_strength: float = 0.0                           # 0..1: how punchy the low end hits on the beat
+    sections: list[dict] = field(default_factory=list)   # most energetic 30 s windows, ranked (music/sections.py)
+    beat_engine: str = "librosa"                         # which engine produced beats/downbeats
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -111,12 +121,53 @@ def kick_strength(onset_low, beat_idx) -> float:
     return round(min(1.0, on / ref * 1.5), 3)
 
 
-def analyze_music(path: str) -> MusicAnalysis:
+_BEAT_THIS = None
+
+
+def _beat_this_model():
+    """Cached beat_this Audio2Beats; raises ImportError/OSError when unavailable (no extra, no network)."""
+    global _BEAT_THIS
+    if _BEAT_THIS is None:
+        from beat_this.inference import Audio2Beats
+        _BEAT_THIS = Audio2Beats(checkpoint_path="final0", device="cpu", dbn=False)
+    return _BEAT_THIS
+
+
+def beats_beat_this(y, sr) -> tuple[np.ndarray, np.ndarray]:
+    beats, downbeats = _beat_this_model()(y, sr)
+    return np.asarray(beats, dtype=float), np.asarray(downbeats, dtype=float)
+
+
+def _engine_choice(engine: str | None) -> str:
+    if engine:
+        return engine
+    try:
+        from ..config import load_config
+        return load_config().get("beats_engine", "auto") or "auto"
+    except Exception:
+        return "auto"
+
+
+def analyze_music(path: str, engine: str | None = None) -> MusicAnalysis:
     y, sr = librosa.load(path, sr=SR, mono=True)
     duration = len(y) / sr
-    env = superflux_onset_env(y, sr, HOP, 2048)
-    tempo, _frames, beat_t = track_beats(env, sr, HOP)
-    beats = complete_beat_grid(beat_t, tempo, duration)
+    engine = _engine_choice(engine)
+    learned = None
+    if engine in ("auto", "beat_this"):
+        try:
+            learned = beats_beat_this(y, sr)
+        except Exception:
+            if engine == "beat_this":
+                raise
+    if learned is not None and len(learned[0]) >= 2:
+        beats, learned_down = learned
+        tempo = 60.0 / float(np.median(np.diff(beats)))
+        beat_engine = "beat_this"
+    else:
+        env = superflux_onset_env(y, sr, HOP, 2048)
+        tempo, _frames, beat_t = track_beats(env, sr, HOP)
+        beats = complete_beat_grid(beat_t, tempo, duration)
+        learned_down, beat_engine = None, "librosa"
 
     S = np.abs(librosa.stft(y, n_fft=2048, hop_length=HOP))
     freqs = librosa.fft_frequencies(sr=sr, n_fft=2048)
@@ -129,9 +180,17 @@ def analyze_music(path: str) -> MusicAnalysis:
     # downbeats: which of 4 phases carries the most low-frequency onset energy
     onset_low = np.maximum(np.diff(low_s, prepend=low_s[0]), 0)
     idx = np.clip((beats * sr / HOP).astype(int), 0, len(onset_low) - 1)
-    down = pick_downbeats(beats, onset_low[idx])
+    down = learned_down if learned_down is not None and len(learned_down) else pick_downbeats(beats, onset_low[idx])
     cands = beats  # drops can start on any beat; downbeats are informational
     drops = detect_drops(all_s, low_s, frame_t, cands)
+    sections = energy_sections(frame_t, all_s, length_sec=min(30.0, duration * 0.5))
+    if not drops:  # no build/drop in the song: the drop is where its loudest 4 bars start
+        bar = 4 * float(np.median(np.diff(beats))) if len(beats) > 1 else 2.0
+        top = find_top_segments(frame_t, all_s, target_duration=4 * bar, num_segments=1)
+        top[0]["start"] = plateau_start(frame_t, all_s, top[0]["start"], window=4 * bar, step=bar)
+        t_sec = section_drop(top, down, beats)
+        if t_sec is not None:
+            drops = [Drop(time=t_sec, score=1.0, kind="section")]
 
     # UI energy curve @10Hz
     step = int(round(0.1 * sr / HOP)) or 1
@@ -141,4 +200,6 @@ def analyze_music(path: str) -> MusicAnalysis:
         path=str(path), duration=round(duration, 3), tempo=round(float(tempo), 2),
         beats=[round(float(b), 4) for b in beats], downbeats=[round(float(b), 4) for b in down],
         drops=drops, energy=[round(float(v), 3) for v in e], kick_strength=kick_strength(onset_low, idx),
+        sections=sections,
+        beat_engine=beat_engine,
     )

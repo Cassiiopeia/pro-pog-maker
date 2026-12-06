@@ -179,10 +179,22 @@ def suggest(project: str, text: str, patch: dict | None = None) -> dict:
 def upload_short(project: str, privacy: str = "", publish_at: str = "", confirm_public: bool = False,
                  dry_run: bool = True) -> dict:
     """YouTube upload. Default dry_run only builds the request body. privacy defaults to private; public needs confirm_public=true from the human."""
-    from .upload import upload
     p = _p(project)
-    return upload(p, privacy=privacy or None, publish_at=publish_at or None, confirm_public=confirm_public,
-                  dry_run=dry_run)
+    return api.upload_short(p, privacy=privacy or None, publish_at=publish_at or None,
+                            confirm_public=confirm_public, dry_run=dry_run)
+
+
+@mcp.tool()
+def youtube_status() -> dict:
+    """YouTube connection: ready (app has its OAuth client), connected, channel_title. setup_hint says what to do when not ready."""
+    return api.youtube_status()
+
+
+@mcp.tool()
+def youtube_connect() -> dict:
+    """Open the browser on this PC so the human picks a Google account and allows access; waits up to 5 minutes.
+    Tell the human first: a browser window opens, choose your YouTube account and press Allow."""
+    return api.connect_youtube(open_browser=True)
 
 
 def main():

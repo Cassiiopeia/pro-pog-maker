@@ -45,6 +45,9 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 | get_pending_requests / complete_request | `requests` / `complete-request <id>` | UI 요청 큐 |
 | suggest | `suggest <proj> "text" --patch '{}'` | UI 제안 카드 |
 | upload_short | `upload <proj> [--go --privacy --publish-at --yes-public]` | 기본 dry-run, 기본 private |
+| youtube_status | `auth youtube --status` | 연결 준비(ready)·연결 여부·채널 이름 |
+| youtube_connect | `auth youtube [--no-browser]` | 브라우저에서 계정 선택·허용(최대 5분 대기) |
+| (UI 버튼) | `auth youtube --disconnect` | 연결 해제(토큰 폐기·삭제) |
 
 ## 협업 루프 예시
 1. 사람: 클립 선택(UI 목록/드래그) → 에이전트: `create_project`, `recommend_music` → 사람이 곡 선택.
@@ -54,7 +57,9 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 5. 에이전트: `render` → 제목·설명 확정 → 사람 확인 후 `upload_short`(private → 사람이 public 승인).
 
 ## 업로드 설정
-`%APPDATA%\pro-pog-maker\client_secret.json`(본인 OAuth 데스크톱 클라이언트)을 두고 `upload --go` 최초 1회 브라우저 로그인.
+UI "YouTube 연결" 버튼(또는 `auth youtube`, MCP `youtube_connect`) → 브라우저에서 계정 선택·허용. 사용자가 만들 파일은 없다.
+OAuth 클라이언트는 앱이 내장한다(릴리스 빌드: Actions secret `YOUTUBE_OAUTH_CLIENT_JSON`을 `scripts/build_exe.py`가 넣음, 소스 실행: `%APPDATA%\pro-pog-maker\oauth_client.json`).
+둘 다 없으면 UI가 "YouTube 연결 준비 안 됨"을 보이고, 에이전트가 `scripts/setup_youtube_oauth.md` 대로 만든다.
 토큰은 같은 폴더 `token.json`에만 저장(저장소·프로젝트 파일·로그에 없음). public은 `--yes-public`/`confirm_public`이 있어야만 가능.
 
 ## LLM 제목 플러그인

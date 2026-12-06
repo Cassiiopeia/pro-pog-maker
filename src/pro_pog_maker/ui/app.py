@@ -18,6 +18,7 @@ from ..core import api
 from ..core.project import Project
 from ..core.timeline import Timeline, PlanError
 from ..media import AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, file_dialog_filter
+from .youtube_connect_widget import YouTubeConnectWidget
 
 APP_NAME = "PRO-POG-MAKER"
 STYLE_LABELS = {"A": "A · 드랍싱크", "B": "B · 위기→반전", "C": "C · 스피드램프 POG"}
@@ -201,6 +202,8 @@ class MainWindow(QMainWindow):
         hint = QLabel("파일/폴더를 창에 끌어다 놓아도 됩니다")
         hint.setStyleSheet("color:#778;")
         lv.addWidget(hint)
+        self.youtube = YouTubeConnectWidget()
+        lv.addWidget(self.youtube)
         split.addWidget(left)
         # center: preview
         center = QWidget()

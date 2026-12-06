@@ -40,4 +40,6 @@ dist/
 client_secret*.json
 token*.json
 credentials*.json
+oauth_client*.json
+src/pro_pog_maker/_oauth_client.py
 *.pogproject.json

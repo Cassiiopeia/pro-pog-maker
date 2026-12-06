@@ -79,6 +79,11 @@ def main(argv=None):
     s.add_argument("--go", action="store_true", help="really upload (needs OAuth)")
     s.add_argument("--privacy", choices=["private", "unlisted", "public"]); s.add_argument("--publish-at")
     s.add_argument("--yes-public", action="store_true")
+    s = sub.add_parser("auth", help="connect a YouTube account (browser sign-in, no files to set up)")
+    s.add_argument("service", choices=["youtube"])
+    s.add_argument("--status", action="store_true", help="only show the connection state")
+    s.add_argument("--disconnect", action="store_true", help="revoke and forget the connected account")
+    s.add_argument("--no-browser", action="store_true", help="print the sign-in URL to stderr instead of opening a browser")
 
     s = sub.add_parser("recommend-music", help="trending track candidates")
     s.add_argument("--limit", type=int, default=10); s.add_argument("--region"); s.add_argument("--resolve", action="store_true")
@@ -171,9 +176,16 @@ def _run(a) -> int:
     elif c == "resolve-suggestion":
         p = _proj(a); r = p.resolve_suggestion(a.id, not a.reject); p.save(); _out(r)
     elif c == "upload":
-        from .agent.upload import upload
         p = _proj(a)
-        _out(upload(p, privacy=a.privacy, publish_at=a.publish_at, confirm_public=a.yes_public, dry_run=not a.go))
+        _out(api.upload_short(p, privacy=a.privacy, publish_at=a.publish_at, confirm_public=a.yes_public,
+                              dry_run=not a.go))
+    elif c == "auth":
+        if a.status:
+            _out(api.youtube_status())
+        elif a.disconnect:
+            _out(api.disconnect_youtube())
+        else:
+            _out(api.connect_youtube(open_browser=not a.no_browser))
     elif c == "recommend-music":
         from .music.recommend import recommend_music
         _out(recommend_music(a.limit, a.region, resolve_urls=a.resolve))

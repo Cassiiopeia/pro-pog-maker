@@ -43,7 +43,7 @@ mkdir -p ~/.claude/skills && cp -r skills/pro-pog-maker ~/.claude/skills/    # �
 ## 로드맵 / Known limits
 - 음원 추천의 "추정 드랍·쇼츠 적합도"는 곡을 받은 뒤 분석해야 채워짐(차트 API는 오디오를 주지 않음). TikTok/Spotify 차트는 공개 API 부재로 미구현(플러그인 자리만).
 - 킬 이후 영상이 짧은 클립은 슬로 리플레이로 채움. 비트가 불규칙한 곡은 드랍 후보를 UI에서 고르기.
-- 게임 소리 믹싱, 자막, 다중 클립 합치기, 실제 YouTube 업로드 E2E(본인 OAuth 필요)는 후속.
+- 게임 소리 믹싱, 자막, 다중 클립 합치기, 실제 YouTube 업로드 E2E(계정 연결 후)는 후속.
 
 ---
 

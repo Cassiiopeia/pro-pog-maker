@@ -1,33 +1,23 @@
-"""YouTube upload (Data API v3 videos.insert, installed-app OAuth).
+"""YouTube upload (Data API v3 videos.insert).
 
-- client_secret.json is placed by the user in the config dir (%APPDATA%\\pro-pog-maker); the OAuth token is
-  stored there too (token.json, chmod 600) and never in the repo / project file / logs.
+- credentials come from the connected account (youtube_auth: built-in OAuth client; the token lives only in
+  the config dir, never in the repo / project file / logs).
 - default privacy is private; scheduled publish uses status.publishAt (requires private).
 - switching to public needs confirm_public=True (CLI --yes-public, MCP confirm_public) — a human decision.
 """
 from __future__ import annotations
 
-import os
 from datetime import datetime
 from pathlib import Path
 
-from ..config import config_dir
 from ..core.project import Project
+from .youtube_auth import get_credentials
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 CATEGORY_GAMING = "20"
 
 
 class UploadError(RuntimeError):
     pass
-
-
-def client_secret_path() -> Path:
-    return config_dir() / "client_secret.json"
-
-
-def token_path() -> Path:
-    return config_dir() / "token.json"
 
 
 def build_insert_body(p: Project, privacy: str | None = None, publish_at: str | None = None,
@@ -56,32 +46,6 @@ def build_insert_body(p: Project, privacy: str | None = None, publish_at: str | 
         status["publishAt"] = publish_at
     return {"snippet": {"title": title[:100], "description": desc[:5000], "tags": tags[:30],
                         "categoryId": CATEGORY_GAMING}, "status": status}
-
-
-def get_credentials():
-    from google.oauth2.credentials import Credentials
-    from google.auth.transport.requests import Request
-    from google_auth_oauthlib.flow import InstalledAppFlow
-    creds = None
-    tp = token_path()
-    if tp.exists():
-        creds = Credentials.from_authorized_user_file(str(tp), SCOPES)
-    if creds and creds.valid:
-        return creds
-    if creds and creds.expired and creds.refresh_token:
-        creds.refresh(Request())
-    else:
-        cs = client_secret_path()
-        if not cs.exists():
-            raise UploadError(f"put your OAuth client file at {cs} (Google Cloud Console -> OAuth client 'Desktop app')")
-        flow = InstalledAppFlow.from_client_secrets_file(str(cs), SCOPES)
-        creds = flow.run_local_server(port=0)
-    tp.write_text(creds.to_json(), encoding="utf-8")
-    try:
-        os.chmod(tp, 0o600)
-    except OSError:
-        pass
-    return creds
 
 
 def upload(p: Project, video_path: str | None = None, privacy: str | None = None, publish_at: str | None = None,

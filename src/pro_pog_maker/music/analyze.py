@@ -1,7 +1,6 @@
 """Music analysis: beats, downbeats, drops (sudden energy rise after a build/break)."""
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field, asdict
 
 import numpy as np
@@ -143,8 +142,3 @@ def analyze_music(path: str) -> MusicAnalysis:
         beats=[round(float(b), 4) for b in beats], downbeats=[round(float(b), 4) for b in down],
         drops=drops, energy=[round(float(v), 3) for v in e], kick_strength=kick_strength(onset_low, idx),
     )
-
-
-def save_analysis(a: MusicAnalysis, path: str):
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(a.to_dict(), f)

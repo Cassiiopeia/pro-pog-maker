@@ -25,16 +25,19 @@ def register_music_tools(mcp: MCPServer) -> None:
         return api.analyze_track(path)
 
     @tool
-    def recommend_music(limit: int = 10, region: str = "", resolve_urls: bool = False) -> dict:
-        """Trending track candidates from public charts (iTunes RSS, optional YouTube API key, local folders)."""
+    def recommend_music(limit: int = 10, region: str = "", resolve_urls: bool = False, analyze_top: int = 0) -> dict:
+        """Trending track candidates from public charts (iTunes RSS, optional YouTube API key, local folders).
+        shorts_fit/est_drop are null until analysed; analyze_top=N downloads and analyses the first N (personal use)."""
         validate_range(limit, 1, 50, "limit")
-        return api.recommend_music(limit, region or None, resolve_urls=resolve_urls)
+        validate_range(analyze_top, 0, 10, "analyze_top")
+        return api.recommend_music(limit, region or None, resolve_urls=resolve_urls, analyze_top=analyze_top)
 
     @tool
-    def search_music(query: str = "", mood: str = "montage", limit: int = 10) -> dict:
-        """Search what is popular NOW for a purpose via YouTube search. mood: montage (mad movie), phonk, kick (hard kick/bass drops), trending (shorts/tiktok viral), korean. Or a free-text query. The human picks; then fetch_music + analyze_music (adds drop, kick_strength, shorts_fit)."""
+    def search_music(query: str = "", mood: str = "montage", limit: int = 10, analyze_top: int = 0) -> dict:
+        """Search what is popular NOW for a purpose via YouTube search. mood: montage (mad movie), phonk, kick (hard kick/bass drops), trending (shorts/tiktok viral), korean. Or a free-text query. shorts_fit/est_drop are null until analysed: analyze_top=N downloads and analyses the first N, or fetch_music + analyze_track. The human picks."""
         validate_range(limit, 1, 50, "limit")
-        return api.search_music(query, mood, limit)
+        validate_range(analyze_top, 0, 10, "analyze_top")
+        return api.search_music(query, mood, limit, analyze_top=analyze_top)
 
     @tool
     def fetch_music(url: str) -> dict:

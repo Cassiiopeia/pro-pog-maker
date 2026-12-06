@@ -135,6 +135,10 @@ def resolve_youtube(query: str) -> dict | None:
     return None
 
 
+# candidate fields before the audio is analysed (null, not a neutral-looking score)
+NOT_ANALYSED = {"est_drop": None, "shorts_fit": None, "analyzed": False}
+
+
 def shorts_fit(tempo: float | None, drop_strength: float | None, drop_time: float | None, kick: float | None = None) -> float:
     """0..1 heuristic: shorts like 100-150 bpm, a clear drop, and a drop early enough to start the short there."""
     if tempo is None:
@@ -181,11 +185,10 @@ def recommend_music(limit: int = 10, region: str | None = None, providers: list[
             r = resolve_youtube(f"{c['artist']} {c['title']}")
             if r:
                 c.update(r)
-        c.setdefault("est_drop", None)
-        c["shorts_fit"] = shorts_fit(None, None, None)
+        c.update(NOT_ANALYSED)
     cache = config_dir() / "recommend_cache.json"
     out = {"region": region, "providers": names, "candidates": uniq, "errors": errors, "cached": False,
-           "hint": "pick one, then fetch_music(url) or give a local file; analyze_music fills est. drop + shorts_fit."}
+           "hint": "shorts_fit/est_drop stay null until analysed: analyze_top=N, or fetch_music(url) + analyze_track."}
     if uniq:
         cache.write_text(json.dumps({"saved_at": time.strftime("%Y-%m-%d %H:%M:%S"), "region": region,
                                      "candidates": uniq}, ensure_ascii=False), encoding="utf-8")
@@ -213,7 +216,8 @@ def fetch_music(url: str, dest_dir: str | None = None) -> str:
     d = Path(dest_dir) if dest_dir else config_dir() / "music_cache"
     d.mkdir(parents=True, exist_ok=True)
     # m4a first: it is in AUDIO_EXTENSIONS (UI music dialog, local provider); other containers still analyse via ffmpeg
-    opts = {"format": "bestaudio[ext=m4a]/bestaudio/best", "outtmpl": str(d / "%(id)s.%(ext)s"), "quiet": True, "noplaylist": True}
+    opts = {"format": "bestaudio[ext=m4a]/bestaudio/best", "outtmpl": str(d / "%(id)s.%(ext)s"), "quiet": True, "noprogress": True,
+            "noplaylist": True}  # progress lines would corrupt the CLI's JSON on stdout
     with yt_dlp.YoutubeDL(opts) as y:
         info = y.extract_info(url, download=True)
         return y.prepare_filename(info)
@@ -261,7 +265,8 @@ def search_music(query: str = "", mood: str = "montage", limit: int = 10, region
                 views = e.get("view_count") or 0
                 out.append({"title": e.get("title"), "artist": e.get("channel") or e.get("uploader"), "url": f"https://www.youtube.com/watch?v={vid}",
                             "duration": dur, "views": views, "query": q, "source": "youtube_search",
-                            "est_drop": None, "shorts_fit": 0.5})
+                            **NOT_ANALYSED})
     out.sort(key=lambda c: -(c["views"] or 0))
     return {"mood": mood, "queries": queries, "candidates": out[:limit], "errors": errors,
-            "hint": "human picks one -> fetch_music(url) -> analyze_music (drop, kick strength) -> set music.path"}
+            "hint": "shorts_fit/est_drop stay null until analysed: analyze_top=N, or fetch_music(url) + analyze_track; "
+                    "human picks one -> set music.path"}

@@ -47,6 +47,16 @@ def register_edit_tools(mcp: MCPServer) -> None:
         return api.pick_title(api.open_project(project), index, actor="agent")
 
     @tool
+    def metadata_prompt(project: str, language: str = "ko") -> dict:
+        """Prompt for YOUR model: upload title/description/hashtags from the clip facts. Run it, then apply_metadata."""
+        return api.metadata_prompt(api.open_project(project), language)
+
+    @tool
+    def apply_metadata(project: str, response: str) -> dict:
+        """Store your model's JSON answer as upload title/description/tags (bad answers fall back to the template)."""
+        return api.apply_metadata(api.open_project(project), response, actor="agent")
+
+    @tool
     def undo(project: str, history_id: str = "") -> dict:
         """Undo the last change (or a given history id)."""
         return api.undo(api.open_project(project), history_id or None)

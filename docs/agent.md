@@ -61,5 +61,7 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 ## LLM 제목 플러그인
 `pro_pog_maker.core.recommend.register_title_provider(fn)`; `fn(clip_dict, style, preset) -> [{tag,text,hook}]`. 기본은 오프라인 템플릿.
 
+업로드 제목·설명·해시태그는 에이전트 자신의 모델로 쓴다: `metadata_prompt`(클립 사실로 만든 프롬프트, 상태 변경 없음) → 모델 실행 → `apply_metadata(response)`. 코드펜스·앞뒤 설명이 섞인 답도 JSON을 찾아 쓰고, 쓸 수 없는 답이면 템플릿 제목으로 채운다. 사람이 잠근 upload 필드는 바꾸지 않는다.
+
 ## 음원 선택 팁
 `recommend_music`(차트) + `search_music`(용도별 검색) 후보를 사람에게 보여주고, 고른 곡을 `fetch_music` → `analyze_music`. 분석 결과의 `kick_strength`(킥 펀치감), `shorts_fit`, 드랍 위치로 최종 선택을 돕는다.

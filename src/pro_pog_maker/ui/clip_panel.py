@@ -1,6 +1,8 @@
-"""Left column: pick a clip folder or project, list the clips found (with KILL/DEATH times)."""
+"""Left column: pick a clip folder or project, the shorts projects listed for the window (agent-made ones too),
+and the clips found (with KILL/DEATH times)."""
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
@@ -9,6 +11,8 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushBu
 from ..core import api
 from ..core.meta import ClipInfo
 from .widgets import Worker
+
+NO_CLIPS_FOLDER_HINT = "클립 폴더가 아직 없습니다. '폴더 열기…'로 GG 클립 폴더를 고르세요"
 
 if TYPE_CHECKING:
     from .app import MainWindow
@@ -33,6 +37,11 @@ class ClipPanel(QWidget):
         row.addWidget(b)
         row.addWidget(b2)
         lv.addLayout(row)
+        lv.addWidget(QLabel("쇼츠 프로젝트 (에이전트가 만든 것 포함, 더블클릭으로 열기)"))
+        self.project_list = QListWidget()
+        self.project_list.setMaximumHeight(170)
+        self.project_list.itemDoubleClicked.connect(lambda it: win.open_project(it.data(Qt.UserRole)))
+        lv.addWidget(self.project_list)
         self.only_events = QCheckBox("킬 이벤트 있는 클립만")
         self.only_events.setChecked(True)
         lv.addWidget(self.only_events)
@@ -46,6 +55,18 @@ class ClipPanel(QWidget):
         hint = QLabel("파일/폴더를 창에 끌어다 놓아도 됩니다")
         hint.setStyleSheet("color:#778;")
         lv.addWidget(hint)
+        self.clip_list.addItem(NO_CLIPS_FOLDER_HINT)
+
+    def refresh_projects(self, current_path: str):
+        """current_path: the project open in the window ('' when none), marked with ▶."""
+        self.project_list.clear()
+        for x in reversed(api.list_ui_projects()["projects"]):
+            is_current = bool(current_path) and Path(x["path"]).resolve() == Path(current_path).resolve()
+            mark = "▶ " if is_current else ("🤖 " if x["by"] == "agent" else "")
+            it = QListWidgetItem(f"{mark}{x['name']}" + ("" if x["exists"] else " (파일 없음)"))
+            it.setData(Qt.UserRole, x["path"])
+            it.setToolTip(x["path"])
+            self.project_list.addItem(it)
 
     def scan(self, folder: str):
         self.clip_list.clear()

@@ -10,7 +10,7 @@ MUSIC = r"E:\pog-maker-output\music\synthetic_demo_140bpm.wav"
 OUT = r"E:\pog-maker-output"
 res = []
 for name, clip in CLIPS.items():
-    for st in "ABC":
+    for st in (sys.argv[1] if len(sys.argv) > 1 else "ABC"):
         t = time.time()
         out = fr"{OUT}\{name}_style{st}.mp4"
         r = subprocess.run([sys.executable, "-m", "pro_pog_maker.cli", "make", clip, "--music", MUSIC, "--style", st,

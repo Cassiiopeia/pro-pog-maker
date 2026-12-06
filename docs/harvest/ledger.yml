@@ -41,7 +41,8 @@ needs:
         scores: {fit: 4, maintenance: 5, deps: 3, windows: 5, quality: 5, tests: 5, extract: 5}
         total: 45
         decision: pip
-        take: ["scenedetect.detect(path, ContentDetector(threshold=27))", "AdaptiveDetector for camera-pan heavy game footage"]
+        take: ["SceneManager + ContentDetector(threshold=27) on a 320px ffmpeg proxy of the edit window"]
+        landed: "#14 src/pro_pog_maker/core/scenes.py (extra `scenes`, ffmpeg fallback), api.analyze_clip -> analysis.scenes"
         why: "장면 변화 검출의 사실상 표준. 테스트·문서 충실, pip scenedetect[opencv-headless]로 바로 사용."
       - repo: librosa/librosa
         url: https://github.com/librosa/librosa
@@ -145,7 +146,8 @@ needs:
         scores: {fit: 5, maintenance: 4, deps: 1, windows: 4, quality: 5, tests: 3, extract: 4}
         total: 40
         decision: pip
-        take: ["beat_this.inference.File2Beats(checkpoint_path='final0', device='cpu', dbn=False) -> (beats, downbeats)"]
+        take: ["beat_this.inference.Audio2Beats(checkpoint_path='final0', device='cpu', dbn=False)(y, sr) -> (beats, downbeats)"]
+        landed: "#16 src/pro_pog_maker/music/analyze.py (extra `beats`, config beats_engine auto/beat_this/librosa)"
         why: "비트+다운비트 SOTA(ISMIR 2024). 코드와 공개 가중치 모두 MIT(README License 절). torch가 무거워 선택 설치(extra)로 둔다."
       - repo: ZiadAbdelkarim/beat-synced-edit
         url: https://github.com/ZiadAbdelkarim/beat-synced-edit
@@ -155,7 +157,8 @@ needs:
         scores: {fit: 4, maintenance: 3, deps: 4, windows: 4, quality: 3, tests: 1, extract: 5}
         total: 35
         decision: port
-        take: ["beat_map.py: find_top_segments (RMS 슬라이딩 윈도 + 겹침 배제로 가장 센 구간 N개)", "beat_map.py: analyze_audio의 peaks/valleys 계산부"]
+        take: ["beat_map.py: find_top_segments (RMS 슬라이딩 윈도 + 겹침 배제로 가장 센 구간 N개)"]
+        landed: "#17 src/pro_pog_maker/music/sections.py: 구간 순위(analysis.sections) + 드랍 없음 폴백. 드랍 검출기로는 detect_drops에 짐(5/20 vs 15/20) → 대체하지 않음"
         why: "드랍 = 에너지가 가장 센 구간의 시작이라는 실용적 정의를 함수 하나로 갖고 있다. 의존성은 librosa뿐."
       - repo: devbret/av-sync
         url: https://github.com/devbret/av-sync
@@ -237,7 +240,8 @@ needs:
         scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 5, tests: 4, extract: 5}
         total: 49
         decision: pip
-        take: ["YTMusic().get_charts(country='KR') -> videos/songs with videoId"]
+        take: ["YTMusic().get_charts(country) -> videos/songs with videoId", "YTMusic().get_playlist(YouTube 'Top 100 Songs Global') fallback"]
+        landed: "#18 src/pro_pog_maker/music/recommend.py provider `ytmusic` (extra `trends`). KR에서는 get_charts가 Premium 지역 제한으로 실패하고 videoId도 None → 글로벌 차트 재생목록 + resolve_youtube. 오프라인 캐시 폴백 추가"
         why: "차트 결과에 videoId가 바로 있어 YouTube URL 요구를 그대로 충족. 비공식 API라 깨질 수 있으므로 캐시+폴백 필수."
       - repo: googleapis/google-api-python-client
         url: https://github.com/googleapis/google-api-python-client

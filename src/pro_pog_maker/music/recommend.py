@@ -2,6 +2,9 @@
 
 Providers (all public/offline-safe; keys optional):
   itunes       Apple/iTunes top songs RSS (no key)
+  ytmusic      YouTube Music charts via ytmusicapi (MIT, sigma67/ytmusicapi; extra `trends`). Country charts
+               work only where YouTube Music is free; elsewhere (e.g. KR, "only available to Premium members")
+               it falls back to YouTube's public "Top 100 Songs Global" chart playlist.
   youtube_api  YouTube Data API v3 mostPopular, music category (needs config recommend.youtube_api_key)
   local        audio files in config music_dirs (no network)
 Add your own with `register_provider(name, fn)`; fn(region, limit, cfg) -> list[dict(title, artist, url?)].
@@ -12,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -76,7 +80,44 @@ def _local(region: str, limit: int, cfg: dict) -> list[dict]:
     return out[:limit]
 
 
-PROVIDERS.update({"itunes": _itunes, "youtube_api": _youtube_api, "local": _local})
+YT_GLOBAL_CHART_PLAYLIST = "PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i"   # YouTube Charts "Top 100 Songs Global"
+
+
+def _yt_item(item: dict, rank: int, source: str) -> dict | None:
+    title = item.get("title")
+    if not title:
+        return None
+    artists = item.get("artists") or []
+    out = {"title": title, "artist": ", ".join(a.get("name", "") for a in artists if a.get("name")) or "",
+           "rank": rank, "source": source}
+    if item.get("videoId"):
+        out["url"] = f"https://www.youtube.com/watch?v={item['videoId']}"
+    return out
+
+
+def _ytmusic(region: str, limit: int, cfg: dict) -> list[dict]:
+    from ytmusicapi import YTMusic   # optional extra `trends`; ImportError is reported as a provider error
+    yt = YTMusic()
+    try:
+        charts = yt.get_charts(country=region.upper())
+    except KeyError:
+        charts = None   # region gate: the charts page has no shelves when YouTube Music needs Premium there
+    items: list[dict] = []
+    source = "ytmusic_charts"
+    if charts:
+        for key in ("songs", "videos"):
+            block = charts.get(key)
+            items = block.get("items", []) if isinstance(block, dict) else (block or [])
+            if items:
+                break
+    if not items:
+        items = yt.get_playlist(YT_GLOBAL_CHART_PLAYLIST, limit=limit).get("tracks", [])
+        source = "ytmusic_global_playlist"
+    out = [c for c in (_yt_item(it, i, source) for i, it in enumerate(items, 1)) if c]
+    return out[:limit]
+
+
+PROVIDERS.update({"itunes": _itunes, "ytmusic": _ytmusic, "youtube_api": _youtube_api, "local": _local})
 
 
 def resolve_youtube(query: str) -> dict | None:
@@ -121,11 +162,15 @@ def recommend_music(limit: int = 10, region: str | None = None, providers: list[
             got = fn(region, limit, cfg)
             if not got:
                 errors[n] = "no results (offline, or API key missing)"
-            cands += got
+            cands += [dict(c, _provider=n) for c in got]
         except Exception as e:  # network/provider failures must not break the agent loop
             errors[n] = f"{type(e).__name__}: {e}"
+    # interleave providers by chart rank so every source shows up within `limit`
+    order = {n: i for i, n in enumerate(names)}
+    cands.sort(key=lambda c: (c.get("rank") or 999, order.get(c.get("_provider"), 99)))
     seen, uniq = set(), []
     for c in cands:
+        c.pop("_provider", None)
         k = re.sub(r"\W+", "", f"{c['title']}{c['artist']}".lower())
         if k not in seen:
             seen.add(k)
@@ -139,10 +184,27 @@ def recommend_music(limit: int = 10, region: str | None = None, providers: list[
         c.setdefault("est_drop", None)
         c["shorts_fit"] = shorts_fit(None, None, None)
     cache = config_dir() / "recommend_cache.json"
+    out = {"region": region, "providers": names, "candidates": uniq, "errors": errors, "cached": False,
+           "hint": "pick one, then fetch_music(url) or give a local file; analyze_music fills est. drop + shorts_fit."}
     if uniq:
-        cache.write_text(json.dumps(uniq, ensure_ascii=False), encoding="utf-8")
-    return {"region": region, "providers": names, "candidates": uniq, "errors": errors,
-            "hint": "pick one, then fetch_music(url) or give a local file; analyze_music fills est. drop + shorts_fit."}
+        cache.write_text(json.dumps({"saved_at": time.strftime("%Y-%m-%d %H:%M:%S"), "region": region,
+                                     "candidates": uniq}, ensure_ascii=False), encoding="utf-8")
+    elif cache.exists():   # every provider failed (offline): last good list, marked as cached
+        saved = _read_cache(cache)
+        if saved["candidates"]:
+            out.update(candidates=saved["candidates"][:limit], cached=True, cached_at=saved.get("saved_at"),
+                       cached_region=saved.get("region"))
+    return out
+
+
+def _read_cache(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return {"candidates": [], "error": f"{type(e).__name__}: {e}"}
+    if isinstance(data, list):   # cache written before #18
+        return {"candidates": data, "saved_at": None, "region": None}
+    return {"candidates": data.get("candidates", []), "saved_at": data.get("saved_at"), "region": data.get("region")}
 
 
 def fetch_music(url: str, dest_dir: str | None = None) -> str:

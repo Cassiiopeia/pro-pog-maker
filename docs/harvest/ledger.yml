@@ -240,7 +240,8 @@ needs:
         scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 5, tests: 4, extract: 5}
         total: 49
         decision: pip
-        take: ["YTMusic().get_charts(country='KR') -> videos/songs with videoId"]
+        take: ["YTMusic().get_charts(country) -> videos/songs with videoId", "YTMusic().get_playlist(YouTube 'Top 100 Songs Global') fallback"]
+        landed: "#18 src/pro_pog_maker/music/recommend.py provider `ytmusic` (extra `trends`). KR에서는 get_charts가 Premium 지역 제한으로 실패하고 videoId도 None → 글로벌 차트 재생목록 + resolve_youtube. 오프라인 캐시 폴백 추가"
         why: "차트 결과에 videoId가 바로 있어 YouTube URL 요구를 그대로 충족. 비공식 API라 깨질 수 있으므로 캐시+폴백 필수."
       - repo: googleapis/google-api-python-client
         url: https://github.com/googleapis/google-api-python-client

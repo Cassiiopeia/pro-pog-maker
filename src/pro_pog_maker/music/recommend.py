@@ -18,6 +18,7 @@ from typing import Callable
 import requests
 
 from ..config import config_dir, load_config
+from ..media import AUDIO_EXTENSIONS
 
 UA = {"User-Agent": "pro-pog-maker/0.1"}
 PROVIDERS: dict[str, Callable] = {}
@@ -70,7 +71,7 @@ def _local(region: str, limit: int, cfg: dict) -> list[dict]:
     out = []
     for d in load_config().get("music_dirs", []):
         for f in sorted(Path(d).glob("*")):
-            if f.suffix.lower() in (".mp3", ".wav", ".m4a", ".flac", ".ogg"):
+            if f.suffix.lower() in AUDIO_EXTENSIONS:
                 out.append({"title": f.stem, "artist": "local", "rank": len(out) + 1, "path": str(f), "source": "local"})
     return out[:limit]
 

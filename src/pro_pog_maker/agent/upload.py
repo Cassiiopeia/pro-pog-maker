@@ -11,7 +11,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from ..config import config_dir
+from ..config import config_dir, resource_dir
 from ..core.project import Project
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
@@ -22,8 +22,16 @@ class UploadError(RuntimeError):
     pass
 
 
+BUNDLED_CLIENT_NAME = "client_secret_bundled.json"   # written by the exe release workflow from an Actions secret
+
+
 def client_secret_path() -> Path:
-    return config_dir() / "client_secret.json"
+    """The user's own OAuth client file wins; otherwise the one bundled into a release exe, if any."""
+    own = config_dir() / "client_secret.json"
+    bundled = resource_dir() / "assets" / BUNDLED_CLIENT_NAME
+    if not own.exists() and bundled.exists():
+        return bundled
+    return own
 
 
 def token_path() -> Path:

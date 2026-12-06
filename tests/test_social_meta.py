@@ -88,3 +88,17 @@ def test_apply_keeps_human_locked_title(tmp_path):
     res = api.apply_metadata(p, GOOD)
     q = Project.load(p.path)
     assert q.get("upload.title") == "내가 쓴 제목" and "upload.title" in res["skipped_locked"]
+
+
+def test_mcp_round_trip(tmp_path, monkeypatch):
+    pytest.importorskip("mcp")
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+    from mcp_client import call_tool
+    monkeypatch.setenv("PRO_POG_MAKER_HOME", str(tmp_path / "home"))
+    p = make_project(tmp_path)
+    is_error, out = call_tool("metadata_prompt", {"project": str(p.path)})
+    assert not is_error and "League of Legends" in out["prompt"]
+    is_error, res = call_tool("apply_metadata", {"project": str(p.path), "response": GOOD})
+    assert not is_error and res["used_fallback"] is False
+    assert Project.load(p.path).get("upload.title") == "한 피 남기고 역전 🔥😱"

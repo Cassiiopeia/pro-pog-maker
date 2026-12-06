@@ -95,7 +95,7 @@ def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: 
                   offset_ms: float = 0.0, drop_index: int = 0, drop_time: float | None = None,
                   anchor: float | None = None, music_duration: float | None = None, intro: str = "hook") -> Timeline:
     style = style.upper()
-    hb, rbn = (HOOK_BEATS, REWIND_BEATS) if intro != "none" else (0, 0)   # intro 'none': straight into the build-up
+    hook_beats, rewind_beats = (HOOK_BEATS, REWIND_BEATS) if intro != "none" else (0, 0)   # 'none': straight to build-up
     if style not in "ABC" or len(style) != 1:
         raise PlanError(f"unknown style {style}")
     B = np.asarray(beats, dtype=float)
@@ -106,90 +106,122 @@ def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: 
     te = min(clip.duration, trim[1]) if trim[1] else clip.duration
     notes: list[str] = []
 
-    anc, ainfo = choose_anchor(clip, anchor)
+    anc, _anchor_info = choose_anchor(clip, anchor)
     if not (ts < anc <= te):
         anc = min(max(anc, ts + 1.0), te - 0.5)
         notes.append("anchor clamped into trim range")
     k = anc - offset_ms / 1000.0          # source time that must be visible at the drop
     danger = find_danger(clip, anc) if style == "B" else None
 
-    # ---- choose drop ----
-    cand: list[float]
-    if drop_time is not None:
-        cand = [float(drop_time)]
-    else:
-        ranked = sorted(drops, key=lambda d: -d["score"])
-        cand = [d["time"] for d in ranked[drop_index:]] + [d["time"] for d in ranked[:drop_index]]
-        if not cand:                       # no drop found -> pick the beat after the loudest 40% point
-            cand = [float(B[int(len(B) * 0.4)])]
-            notes.append("no drop detected: using a fallback beat")
-    j = None
-    for dt in cand:
-        jj = _nearest(B, dt)
-        if jj >= hb + rbn + 3:
-            j = jj
-            break
-    if j is None:
-        raise PlanError("every drop is too close to the start of the music (need >= 6 beats before it)")
-
-    # ---- pre-drop length in beats ----
-    target_pre = min(max(length_sec * 0.36, 6.0), 14.0)
-    n = int(round(target_pre / P))
-    n = min(n, j)
-    avail = k - ts
-    nb = n - hb - rbn
-    speed_b = 1.0
-    if avail < nb * P:
-        speed_b = max(0.6, avail / (nb * P)) if avail > 0 else 0.6
-        if avail < nb * P * speed_b - 1e-6:
-            nb = max(3, int(avail / (P * speed_b)))
-            notes.append("source before the kill is short: build-up shortened")
-        n = nb + hb + rbn
-    if nb < 3:
-        raise PlanError("not enough footage before the kill")
-    ms_idx = j - n
-    music_start = float(B[ms_idx])
-    out_at = lambda idx: float(B[idx] - music_start)           # noqa: E731  out time of beat idx
-    drop_out = out_at(j)
+    j = _pick_drop_beat(B, drops, drop_index, drop_time, hook_beats + rewind_beats + 3, notes)
+    n, speed_b = _fit_pre_drop(P, length_sec, j, k - ts, hook_beats + rewind_beats, notes)
+    grid = _BeatGrid(B, int(j - n))
+    drop_out = grid.out_at(j)
 
     segs: list[Segment] = []
+    if hook_beats:
+        _add_hook_and_rewind(segs, style, grid, hook_beats, rewind_beats, ts, k, danger)
+    _add_build_up(segs, style, grid, grid.start_index + hook_beats + rewind_beats, j, k, speed_b)
+    _add_tail(segs, style, grid, j, k, ts, te, drop_out, length_sec, P, music_duration, notes)
 
-    def add(kind, src_start, src_dur, out_dur, fx=None, label=""):
-        segs.append(Segment(kind, round(src_start, 4), round(src_dur, 4), round(out_dur, 4), fx or {}, label))
+    total = _place_segments(segs)
+    last_beat = min(len(B), _nearest(B, grid.music_start + total) + 1)
+    beats_out = [round(grid.out_at(i), 4) for i in range(grid.start_index, last_beat)]
+    return Timeline(style=style, segments=segs, total=total, music_start=round(grid.music_start, 4),
+                    drop_out=round(drop_out, 4), drop_music=round(float(B[j]), 4),
+                    anchor_src=round(anc, 4), beats_out=beats_out, notes=notes)
 
-    # ---- hook + rewind (skipped when intro == "none") ----
-    if hb:
-        hook_out = out_at(ms_idx + hb) - out_at(ms_idx)
-        if style == "A":
-            h0 = max(ts, k - 0.35)
-            add("play", h0, hook_out, hook_out, {"flash": 0.35}, "hook")
-            hook_end_src = h0 + hook_out
-        elif style == "B":
-            base = danger if danger is not None else k - 1.6
-            h0 = max(ts, base - 0.2)
-            add("play", h0, hook_out * 0.7, hook_out, {"tension": True, "flash": 0.25}, "hook-crisis")
-            hook_end_src = h0 + hook_out * 0.7
-        else:
-            h0 = max(ts, k - 0.15)
-            add("play", h0, hook_out * 0.55, hook_out, {"flash": 0.55, "punch": 0.2}, "hook-pog")
-            hook_end_src = h0 + hook_out * 0.55
-        rw_out = out_at(ms_idx + hb + rbn) - out_at(ms_idx + hb)
-        rw_src = min(rw_out * 6.0, max(hook_end_src - ts, 0.5))
-        add("reverse", max(ts, hook_end_src - rw_src), rw_src, rw_out, {"rewind": True, "flash": 0.2}, "rewind")
 
-    # ---- build-up (source contiguous, ending exactly at k) ----
-    b0 = ms_idx + hb + rbn
+class _BeatGrid:
+    """Music beats seen from the short: output time 0 is the beat at start_index."""
+
+    def __init__(self, beats: np.ndarray, start_index: int):
+        self.beats = beats
+        self.start_index = start_index
+        self.music_start = float(beats[start_index])
+
+    def out_at(self, index: int) -> float:
+        return float(self.beats[index] - self.music_start)
+
+
+def _segment(kind: str, src_start: float, src_dur: float, out_dur: float, fx: dict | None = None,
+             label: str = "") -> Segment:
+    return Segment(kind, round(src_start, 4), round(src_dur, 4), round(out_dur, 4), fx or {}, label)
+
+
+def _pick_drop_beat(B: np.ndarray, drops: list[dict], drop_index: int, drop_time: float | None, min_index: int,
+                    notes: list[str]) -> int:
+    """Index of the beat the kill lands on: the chosen drop (by rank or time), skipping drops too early to build up."""
+    if drop_time is not None:
+        candidates = [float(drop_time)]
+    else:
+        ranked = sorted(drops, key=lambda d: -d["score"])
+        candidates = [d["time"] for d in ranked[drop_index:]] + [d["time"] for d in ranked[:drop_index]]
+        if not candidates:                 # no drop found -> pick the beat after the loudest 40% point
+            candidates = [float(B[int(len(B) * 0.4)])]
+            notes.append("no drop detected: using a fallback beat")
+    for candidate in candidates:
+        index = _nearest(B, candidate)
+        if index >= min_index:
+            return index
+    raise PlanError("every drop is too close to the start of the music (need >= 6 beats before it)")
+
+
+def _fit_pre_drop(P: float, length_sec: float, j: int, source_before_kill: float, intro_beats: int,
+                  notes: list[str]) -> tuple[int, float]:
+    """Beats from the start of the short to the drop, and the build-up speed when the footage is short."""
+    target_pre = min(max(length_sec * 0.36, 6.0), 14.0)
+    n = min(int(round(target_pre / P)), j)
+    build_beats = n - intro_beats
+    speed_b = 1.0
+    if source_before_kill < build_beats * P:
+        speed_b = max(0.6, source_before_kill / (build_beats * P)) if source_before_kill > 0 else 0.6
+        if source_before_kill < build_beats * P * speed_b - 1e-6:
+            build_beats = max(3, int(source_before_kill / (P * speed_b)))
+            notes.append("source before the kill is short: build-up shortened")
+        n = build_beats + intro_beats
+    if build_beats < 3:
+        raise PlanError("not enough footage before the kill")
+    return n, speed_b
+
+
+def _add_hook_and_rewind(segs: list[Segment], style: str, grid: _BeatGrid, hook_beats: int, rewind_beats: int,
+                         ts: float, k: float, danger: float | None):
+    first = grid.start_index
+    hook_out = grid.out_at(first + hook_beats) - grid.out_at(first)
+    if style == "A":
+        h0 = max(ts, k - 0.35)
+        segs.append(_segment("play", h0, hook_out, hook_out, {"flash": 0.35}, "hook"))
+        hook_end_src = h0 + hook_out
+    elif style == "B":
+        base = danger if danger is not None else k - 1.6
+        h0 = max(ts, base - 0.2)
+        segs.append(_segment("play", h0, hook_out * 0.7, hook_out, {"tension": True, "flash": 0.25}, "hook-crisis"))
+        hook_end_src = h0 + hook_out * 0.7
+    else:
+        h0 = max(ts, k - 0.15)
+        segs.append(_segment("play", h0, hook_out * 0.55, hook_out, {"flash": 0.55, "punch": 0.2}, "hook-pog"))
+        hook_end_src = h0 + hook_out * 0.55
+    rw_out = grid.out_at(first + hook_beats + rewind_beats) - grid.out_at(first + hook_beats)
+    rw_src = min(rw_out * 6.0, max(hook_end_src - ts, 0.5))
+    segs.append(_segment("reverse", max(ts, hook_end_src - rw_src), rw_src, rw_out, {"rewind": True, "flash": 0.2},
+                         "rewind"))
+
+
+def _add_build_up(segs: list[Segment], style: str, grid: _BeatGrid, b0: int, j: int, k: float, speed_b: float):
+    """Source footage is contiguous and ends exactly at k (the kill) on the drop beat j."""
+    out_at = grid.out_at
     if style == "A":
         out_d = out_at(j) - out_at(b0)
-        add("play", k - out_d * speed_b, out_d * speed_b, out_d, {"ramp": 0.07}, "build")
+        segs.append(_segment("play", k - out_d * speed_b, out_d * speed_b, out_d, {"ramp": 0.07}, "build"))
     elif style == "B":
         crisis_beats = 2
         out_c = out_at(j) - out_at(j - crisis_beats)
         src_c = out_c * 0.5 * speed_b
         out_n = out_at(j - crisis_beats) - out_at(b0)
         src_n = out_n * speed_b
-        add("play", k - src_c - src_n, src_n, out_n, {"ramp": 0.04}, "build")
-        add("play", k - src_c, src_c, out_c, {"tension": True, "ramp": 0.12}, "crisis-slowmo")
+        segs.append(_segment("play", k - src_c - src_n, src_n, out_n, {"ramp": 0.04}, "build"))
+        segs.append(_segment("play", k - src_c, src_c, out_c, {"tension": True, "ramp": 0.12}, "crisis-slowmo"))
     else:  # C: per-beat flashes, last beat slow-mo
         cursor = k
         pieces = []
@@ -207,24 +239,28 @@ def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: 
                                   "slowmo" if bi == j - 1 else "beat"))
         segs.extend(reversed(pieces))
 
-    # ---- tail ----
+
+def _add_tail(segs: list[Segment], style: str, grid: _BeatGrid, j: int, k: float, ts: float, te: float,
+              drop_out: float, length_sec: float, P: float, music_duration: float | None, notes: list[str]):
+    """After the drop: play on from the kill; replay it slowly when the clip ends too soon."""
+    B = grid.beats
     tail_target = max(5.0, length_sec - drop_out)
-    end_idx = _nearest(B, music_start + drop_out + tail_target)
+    end_idx = _nearest(B, grid.music_start + drop_out + tail_target)
     if music_duration:
         while B[end_idx] > music_duration - 0.3 and end_idx > j + 4:
             end_idx -= 1
-    tail_out = max(out_at(end_idx) - drop_out, 4 * P)
+    tail_out = max(grid.out_at(end_idx) - drop_out, 4 * P)
     if drop_out + tail_out > MAX_SHORT:
         tail_out = MAX_SHORT - drop_out
     cur_src = k
     rem = tail_out
     if style == "C":
         fr = min(0.28, rem * 0.1)
-        add("freeze", k, 0.0, fr, {"flash": 0.85, "punch": 0.3}, "drop-freeze")
+        segs.append(_segment("freeze", k, 0.0, fr, {"flash": 0.85, "punch": 0.3}, "drop-freeze"))
         rem -= fr
         sm_out = min(P * 1.0, rem)
         sm_src = sm_out * 0.5
-        add("play", cur_src, sm_src, sm_out, {"punch": 0.08}, "drop-slowmo")
+        segs.append(_segment("play", cur_src, sm_src, sm_out, {"punch": 0.08}, "drop-slowmo"))
         cur_src += sm_src
         rem -= sm_out
     avail_after = te - cur_src
@@ -232,14 +268,14 @@ def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: 
         sp = 1.0 if avail_after >= rem else max(0.75, avail_after / rem)
         play_out = min(rem, avail_after / sp)
         fx = {"flash": 0.6, "punch": 0.14} if style != "C" else {}
-        add("play", cur_src, play_out * sp, play_out, fx, "tail")
+        segs.append(_segment("play", cur_src, play_out * sp, play_out, fx, "tail"))
         rem -= play_out
         cur_src += play_out * sp
     if rem > 1.5:   # not enough footage after the kill: instant replay, slow
         rs = max(ts, k - 1.2)
         rep = min(rem, 6.0)
-        add("play", rs, min(rep * 0.5, te - rs), rep, {"flash": 0.3, "punch": 0.08, "ramp": 0.08}, "replay")
-        rem = 0.0
+        segs.append(_segment("play", rs, min(rep * 0.5, te - rs), rep, {"flash": 0.3, "punch": 0.08, "ramp": 0.08},
+                             "replay"))
         notes.append("short footage after the kill: replay appended")
     elif rem > 0.05 and segs:
         last = segs[-1]
@@ -247,15 +283,14 @@ def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: 
         if last.kind == "play":
             last.src_dur = round(min(last.src_dur + rem * (last.speed or 1.0), max(te - last.src_start, 0.1)), 4)
 
+
+def _place_segments(segs: list[Segment]) -> float:
+    """Set each segment's output start; returns the total length."""
     t = 0.0
     for s in segs:
         s.out_start = round(t, 4)
         t += s.out_dur
-    total = round(t, 4)
-    beats_out = [round(out_at(i), 4) for i in range(ms_idx, min(len(B), _nearest(B, music_start + total) + 1))]
-    return Timeline(style=style, segments=segs, total=total, music_start=round(music_start, 4),
-                    drop_out=round(drop_out, 4), drop_music=round(float(B[j]), 4),
-                    anchor_src=round(anc, 4), beats_out=beats_out, notes=notes)
+    return round(t, 4)
 
 
 def kill_frame_error(tl: Timeline, offset_ms: float = 0.0) -> float:

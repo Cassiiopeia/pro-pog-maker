@@ -25,9 +25,9 @@ def test_title_candidates_changes_nothing_else(tmp_path):
 
 
 def test_mcp_suggest_titles_does_not_run_auto_edit(tmp_path, monkeypatch):
-    mcp_server = __import__("pytest").importorskip("pro_pog_maker.agent.mcp_server")
+    __import__("pytest").importorskip("mcp")
+    from mcp_client import call_tool
     p = make_project(tmp_path)
     monkeypatch.setattr(api, "auto_edit", lambda *a, **k: (_ for _ in ()).throw(AssertionError("auto_edit called")))
-    tool = getattr(mcp_server.suggest_titles, "fn", mcp_server.suggest_titles)
-    candidates = tool(str(p.path))
-    assert candidates and Project.load(p.path).get("style") == "C"
+    is_error, candidates = call_tool("suggest_titles", {"project": str(p.path)})
+    assert not is_error and candidates and Project.load(p.path).get("style") == "C"

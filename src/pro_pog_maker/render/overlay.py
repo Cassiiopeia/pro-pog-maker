@@ -92,9 +92,9 @@ def build_base_overlay(title_tag: str, title_text: str, ov: dict, out_path: str,
     if title_text:
         f = _fit(d, title_text, fp, 128, 1000, 6)
         shadow_text(d, (W0 / 2, 300), title_text, f, off=6, stroke=6)
-    if ov.get("enabled", True):
-        name = ov.get("channel_name", "")
-        handle = ov.get("handle", "")
+    name = ov.get("channel_name", "")
+    handle = ov.get("handle", "")
+    if ov.get("enabled", True) and (name or handle):   # no channel connected yet: no channel block
         x0, y0 = 195, 1575
         img.alpha_composite(_logo(ov.get("logo_path", ""), 92), (x0, y0))
         fn = _font(fp, 46)

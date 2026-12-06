@@ -8,13 +8,15 @@
 from __future__ import annotations
 
 import os
+import warnings
 from datetime import datetime
 from pathlib import Path
 
 from ..config import config_dir, resource_dir
 from ..core.project import Project
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+# readonly: read the connected channel's name and @handle for the overlay default (channels.list mine=true)
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"]
 CATEGORY_GAMING = "20"
 
 
@@ -89,7 +91,43 @@ def get_credentials():
         os.chmod(tp, 0o600)
     except OSError:
         pass
+    remember_connected_channel(credentials=creds)
     return creds
+
+
+def connected_channel(service) -> dict | None:
+    """Name and youtube.com/@handle of the channel the OAuth token belongs to, or None."""
+    items = service.channels().list(part="snippet", mine=True).execute().get("items") or []
+    if not items:
+        return None
+    snippet = items[0]["snippet"]
+    custom_url = (snippet.get("customUrl") or "").strip()
+    handle = f"youtube.com/{custom_url if custom_url.startswith('@') else '@' + custom_url}" if custom_url else ""
+    return {"channel_name": snippet.get("title", ""), "handle": handle, "channel_id": items[0].get("id", "")}
+
+
+def remember_connected_channel(service=None, credentials=None) -> dict | None:
+    """Put the connected channel into the overlay defaults when they are still empty (never overwrites)."""
+    from ..config import load_config, save_config
+    cfg = load_config()
+    if cfg["overlay"].get("channel_name") and cfg["overlay"].get("handle"):
+        return None
+    try:
+        if service is None:
+            from googleapiclient.discovery import build
+            service = build("youtube", "v3", credentials=credentials, cache_discovery=False)
+        channel = connected_channel(service)
+    except Exception as error:  # a token without the readonly scope must not block uploads
+        warnings.warn(f"could not read the connected YouTube channel: {error}")
+        return None
+    if not channel:
+        return None
+    for key in ("channel_name", "handle"):
+        if not cfg["overlay"].get(key) and channel[key]:
+            cfg["overlay"][key] = channel[key]
+    cfg.setdefault("youtube", {})["channel_id"] = channel["channel_id"]
+    save_config(cfg)
+    return channel
 
 
 # Retry policy of Google's "Upload a Video" guide (developers.google.com/youtube/v3/guides/uploading_a_video,

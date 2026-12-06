@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 
 from ..config import config_dir
+from .busy_file import retry_while_busy
 
 HEARTBEAT_INTERVAL_SECONDS = 2.0
 HEARTBEAT_STALE_SECONDS = 6.0     # no heartbeat for this long -> the window is not running
@@ -42,7 +43,7 @@ def link_file(name: str) -> Path:
 def read_link_json(name: str, default):
     path = link_file(name)
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(retry_while_busy(lambda: path.read_text(encoding="utf-8")))
     except FileNotFoundError:
         return default
     except json.JSONDecodeError:
@@ -54,7 +55,7 @@ def write_link_json(name: str, value) -> None:
     path = link_file(name)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    retry_while_busy(lambda: os.replace(tmp, path))
 
 
 def link_mtime(name: str) -> float:

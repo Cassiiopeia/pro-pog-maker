@@ -563,9 +563,13 @@ def ask_user(question: str, options: list[str] | None = None, allows_text: bool 
 
 
 def answer_question(question_id: str, answer: str) -> dict:
-    card = ui_link.answer_question(question_id, answer)
+    """Log the answer to the project first, then mark the card answered: wait_answer returns on the card, so
+    the log line is already saved when the agent continues."""
+    card = ui_link.get_question(question_id)
+    if card["status"] != "pending":
+        raise KeyError(f"question {question_id} not found or already answered")
     _log_to_project(card["project"], f"[answer] {card['question']} -> {answer}")
-    return card
+    return ui_link.answer_question(question_id, answer)
 
 
 def get_answers(question_ids: list[str] | None = None) -> dict:

@@ -99,6 +99,18 @@ def test_question_answer_round_trip_logs_to_project(home):
         api.answer_question(card["id"], "again")
 
 
+def test_answer_is_logged_before_the_card_shows_answered(home, monkeypatch):
+    path = _project(home)
+    _window_running(path)
+    card = api.ask_user("어느 곡으로 할까요?", ["REDRED"], project=path)["question"]
+    mark_answered = ui_link.answer_question
+    seen_at_mark = []
+    monkeypatch.setattr(ui_link, "answer_question", lambda *a: (
+        seen_at_mark.extend(x["text"] for x in Project.load(path).get("activity")), mark_answered(*a))[1])
+    api.answer_question(card["id"], "REDRED")
+    assert "[answer] 어느 곡으로 할까요? -> REDRED" in seen_at_mark
+
+
 def test_question_without_options_always_takes_text(home):
     _window_running()
     card = api.ask_user("제목 문구?", [], allows_text=False)["question"]

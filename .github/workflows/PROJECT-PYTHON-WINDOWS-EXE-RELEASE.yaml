@@ -114,6 +114,7 @@ jobs:
           path: |
             ${{ steps.assets.outputs.zip }}
             ${{ steps.assets.outputs.sha }}
+            dist/size-report.md
           retention-days: 7
 
       - name: Release notes from CHANGELOG

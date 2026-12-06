@@ -69,6 +69,23 @@ def bundle_ffmpeg(src: Path, dist: Path):
         "with any other FFmpeg build (or set \"ffmpeg\" in %APPDATA%\pro-pog-maker\config.json).\n", encoding="utf-8")
 
 
+def size_report(dist: Path, top: int = 30) -> str:
+    """Markdown table of the biggest folders/files under the build (2 levels below _internal), plus the total."""
+    sizes: dict[str, int] = {}
+    for f in dist.rglob("*"):
+        if not f.is_file():
+            continue
+        rel = f.relative_to(dist)
+        parts = rel.parts
+        key = "/".join(parts[:3] if parts[0] == "_internal" and len(parts) > 3 else parts[:2] if len(parts) > 2 else parts)
+        sizes[key] = sizes.get(key, 0) + f.stat().st_size
+    total = sum(sizes.values())
+    rows = sorted(sizes.items(), key=lambda kv: -kv[1])[:top]
+    lines = [f"Total: {total / 1e6:.0f} MB ({sum(1 for f in dist.rglob('*') if f.is_file())} files)", "",
+             "| Path | MB |", "|---|---:|"] + [f"| {k} | {v / 1e6:.1f} |" for k, v in rows]
+    return "\n".join(lines)
+
+
 def main():
     console = "--console" in sys.argv
     entry = ROOT / "scripts" / "exe_entry.py"
@@ -106,6 +123,9 @@ def main():
         bundle_ffmpeg(get_ffmpeg(ffd), dist)
     size = sum(f.stat().st_size for f in dist.rglob("*") if f.is_file()) / 1e6
     print(f"dist size: {size:.0f} MB")
+    report = size_report(dist)
+    (dist.parent / "size-report.md").write_text(report + "\n", encoding="utf-8")
+    print(report)
     if "--zip" in sys.argv:
         z = shutil.make_archive(str(ROOT / "dist" / "PRO-POG-MAKER-win64"), "zip", dist.parent, dist.name)
         print("zip:", z, f"{Path(z).stat().st_size / 1e6:.0f} MB")

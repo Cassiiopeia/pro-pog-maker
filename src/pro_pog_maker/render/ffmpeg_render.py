@@ -9,6 +9,7 @@ from typing import Callable
 from ..config import find_tool
 from ..core.timeline import Timeline, Segment
 from .layout import get_layout, fit_chain, W0, H0
+from .effects import anchored_crop, sway_chain
 from .overlay import build_base_overlay, build_hook_overlay
 
 
@@ -76,7 +77,11 @@ def segment_filter(idx: int, seg: Segment, layout: str, fps: int, center_x: floa
     z = _zoom_expr(seg)
     if z:
         f.append(f"scale=w='trunc({ww}*{z}/2)*2':h='trunc({wh}*{z}/2)*2':eval=frame:flags=bilinear")
-        f.append(f"crop={ww}:{wh}")
+        focus = seg.fx.get("focus")          # (cx, cy) the punch-in aims at; default: frame centre
+        f.append(anchored_crop(ww, wh, *focus) if focus else f"crop={ww}:{wh}")
+    sway = float(seg.fx.get("sway", 0) or 0)
+    if sway:
+        f.append(sway_chain(ww, wh, strength=sway))
     # Only LGPL filters (the bundled ffmpeg is an LGPL build: no eq/boxblur).
     if seg.fx.get("tension"):
         f.append("hue=s=0.45")

@@ -25,7 +25,7 @@ class Segment:
     src_start: float
     src_dur: float             # source seconds consumed (0 for freeze)
     out_dur: float
-    fx: dict = field(default_factory=dict)   # flash, punch, ramp, tension, rewind
+    fx: dict = field(default_factory=dict)   # flash, punch, ramp, tension, rewind, sway, focus
     label: str = ""
     out_start: float = 0.0
 
@@ -221,7 +221,7 @@ def _add_build_up(segs: list[Segment], style: str, grid: _BeatGrid, b0: int, j: 
         out_n = out_at(j - crisis_beats) - out_at(b0)
         src_n = out_n * speed_b
         segs.append(_segment("play", k - src_c - src_n, src_n, out_n, {"ramp": 0.04}, "build"))
-        segs.append(_segment("play", k - src_c, src_c, out_c, {"tension": True, "ramp": 0.12}, "crisis-slowmo"))
+        segs.append(_segment("play", k - src_c, src_c, out_c, {"tension": True, "ramp": 0.12, "sway": 1.0}, "crisis-slowmo"))
     else:  # C: per-beat flashes, last beat slow-mo
         cursor = k
         pieces = []
@@ -234,7 +234,7 @@ def _add_build_up(segs: list[Segment], style: str, grid: _BeatGrid, b0: int, j: 
             if (j - bi) % 2 == 0:
                 fx["punch"] = 0.10
             if bi == j - 1:
-                fx = {"flash": 0.1, "ramp": 0.15}
+                fx = {"flash": 0.1, "ramp": 0.15, "sway": 0.7}
             pieces.append(Segment("play", round(cursor, 4), round(src_d, 4), round(out_d, 4), fx,
                                   "slowmo" if bi == j - 1 else "beat"))
         segs.extend(reversed(pieces))

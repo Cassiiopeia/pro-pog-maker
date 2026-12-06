@@ -43,10 +43,11 @@ PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` �
 | Component | License | Note |
 |---|---|---|
 | Black Han Sans (`assets/fonts/BlackHanSans-Regular.ttf`) | SIL OFL 1.1 | 제목 폰트. `assets/fonts/OFL-BlackHanSans.txt` 동봉 |
-| PySide6 / Qt | LGPL-3.0 | 동적 링크, exe는 onedir 배포(사용자가 Qt DLL 교체 가능) |
+| PySide6 / Qt | LGPL-3.0 | 동적 링크, exe는 onedir 배포(사용자가 Qt DLL 교체 가능). 미사용 Qt 모듈(Quick/Qml/Pdf/WebEngine 등)은 빌드에서 제외 |
+| PyInstaller | GPL-2.0 + bootloader 예외 | 빌드 도구로만 사용, 결과 exe는 GPL 아님 |
 | librosa (ISC), numpy / scipy (BSD-3), soundfile (BSD-3), Pillow (HPND) | permissive | |
 | mcp (MIT), requests (Apache-2.0), google-api-python-client / google-auth-oauthlib (Apache-2.0), yt-dlp (Unlicense) | permissive | |
-| FFmpeg | LGPL/GPL (빌드에 따라) | **동봉하지 않음** — 사용자가 설치하거나 `config.json`의 `ffmpeg`로 경로 지정 |
+| FFmpeg ([BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) `win64-lgpl-shared`) | **LGPL-3.0** (빌드 스크립트 MIT) | exe 배포본 `ffmpeg/` 폴더에 ffmpeg.exe·ffprobe.exe·DLL 동봉, 같은 폴더에 `LICENSE.txt`와 소스 위치를 적은 `FFMPEG-NOTICE.txt`. GPL 구성요소(libx264 등) 없는 빌드라 H.264 인코딩은 libopenh264(BSD)를 자동 사용. 별도 프로세스로만 호출하며 사용자가 다른 ffmpeg로 교체 가능(`config.json`의 `ffmpeg`). 앱 필터 그래프는 LGPL 필터만 사용(`tests/test_render_smoke.py` 검사). |
 
 ## 음악 / Music
 이 저장소는 저작권 곡을 포함하지도 내려받지도 않습니다. 데모 렌더는 `music/synth.py`(numpy)로 만든 합성 비트를 씁니다.

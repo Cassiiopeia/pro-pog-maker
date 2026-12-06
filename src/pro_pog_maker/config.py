@@ -14,6 +14,7 @@ DEFAULT_CONFIG = {
     "output_dir": "",
     "ffmpeg": "",            # empty -> PATH / bundled
     "fps": 60,
+    "encoder": "",           # empty -> auto: libx264 > libopenh264 (bundled LGPL ffmpeg) > h264_mf/nvenc/qsv/amf
     "overlay": {
         "enabled": True,
         "channel_name": "Cassiiopeia 새찬",
@@ -86,7 +87,7 @@ def find_tool(name: str) -> str:
         cands.append(Path(sys.executable).parent / exe)
         cands.append(Path(sys.executable).parent / "ffmpeg" / exe)
     for c in cands:
-        if c.exists():
+        if c.is_file():   # on Linux 'ffmpeg' next to the exe may be the bundled folder itself
             return str(c)
     found = shutil.which(name)
     if not found:

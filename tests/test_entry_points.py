@@ -14,7 +14,7 @@ PACKAGE = Path(__file__).resolve().parents[1] / "src" / "pro_pog_maker"
 ENTRY_POINTS = [PACKAGE / "cli.py", PACKAGE / "agent" / "mcp_server.py", *sorted((PACKAGE / "agent" / "tools").glob("*_tools.py"))]
 # Lazy imports that start another entry point are allowed, and the MCP server's own tool and validation modules;
 # logic modules are not.
-ALLOWED_INTERNAL = {"core", "core.api", "ui.app", "agent.mcp_server", "tools", "validation"}
+ALLOWED_INTERNAL = {"core", "core.api", "ui.app", "agent.mcp_server", "tools", "validation", "__version__"}
 
 
 @pytest.mark.parametrize("path", ENTRY_POINTS, ids=lambda p: p.name)

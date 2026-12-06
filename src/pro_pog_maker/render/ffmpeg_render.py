@@ -12,6 +12,40 @@ from .layout import get_layout, fit_chain, W0, H0
 from .overlay import build_base_overlay, build_hook_overlay
 
 
+_ENCODERS: dict[str, set] = {}
+PREFERRED = ["libx264", "libopenh264", "h264_mf", "h264_nvenc", "h264_qsv", "h264_amf"]
+
+
+def available_encoders(ff: str) -> set:
+    if ff not in _ENCODERS:
+        try:
+            out = subprocess.run([ff, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=30).stdout
+        except Exception:
+            out = ""
+        _ENCODERS[ff] = {ln.split()[1] for ln in out.splitlines() if ln.startswith(" V") and len(ln.split()) > 1}
+    return _ENCODERS[ff]
+
+
+def pick_encoder(ff: str, wanted: str = "") -> str:
+    """libx264 (GPL ffmpeg) -> libopenh264 (LGPL build bundled with the exe) -> OS/GPU encoders."""
+    enc = available_encoders(ff)
+    if wanted and wanted in enc:
+        return wanted
+    for e in PREFERRED:
+        if e in enc:
+            return e
+    return "libx264"
+
+
+def encoder_args(encoder: str, preview: bool) -> list[str]:
+    if encoder == "libx264":
+        return ["-c:v", "libx264", "-preset", "ultrafast" if preview else "medium", "-crf", "30" if preview else "19"]
+    rate = "3M" if preview else "14M"
+    if encoder == "libopenh264":
+        return ["-c:v", "libopenh264", "-b:v", rate, "-maxrate", rate, "-profile:v", "high"]
+    return ["-c:v", encoder, "-b:v", rate]
+
+
 def _zoom_expr(seg: Segment) -> str | None:
     ramp = float(seg.fx.get("ramp", 0) or 0)
     punch = float(seg.fx.get("punch", 0) or 0)
@@ -43,22 +77,32 @@ def segment_filter(idx: int, seg: Segment, layout: str, fps: int, center_x: floa
     if z:
         f.append(f"scale=w='trunc({ww}*{z}/2)*2':h='trunc({wh}*{z}/2)*2':eval=frame:flags=bilinear")
         f.append(f"crop={ww}:{wh}")
+    # Only LGPL filters (the bundled ffmpeg is an LGPL build: no eq/boxblur).
     if seg.fx.get("tension"):
-        f.append("eq=saturation=0.45:contrast=1.1:brightness=-0.05")
+        f.append("hue=s=0.45")
+        f.append("curves=preset=medium_contrast")
+        f.append("colorlevels=romax=0.95:gomax=0.95:bomax=0.95")
         f.append("colorbalance=rs=0.3:gs=-0.12:bs=-0.15:rm=0.15")
         f.append("vignette=angle=0.9")
     if seg.fx.get("rewind"):
-        f.append("eq=saturation=0.2:contrast=1.15")
-    fl = float(seg.fx.get("flash", 0) or 0)
-    if fl:
-        f.append(f"eq=brightness='{fl:.3f}*exp(-9*t)':eval=frame")
+        f.append("hue=s=0.2")
+        f.append("curves=preset=medium_contrast")
     f.append(f"tpad=stop_mode=clone:stop_duration=0.2,trim=duration={seg.out_dur:.4f},setpts=PTS-STARTPTS,setsar=1,format=yuv420p")
-    return ",".join(f) + f"[v{idx}]"
+    fl = float(seg.fx.get("flash", 0) or 0)
+    if not fl:
+        return ",".join(f) + f"[v{idx}]"
+    # flash = white layer at the segment start whose opacity decays (~exp(-9t) look, 0.35 s)
+    d = min(0.35, max(seg.out_dur, 0.05))
+    return (",".join(f) + f"[pv{idx}];"
+            f"color=c=white:s={ww}x{wh}:r={fps}:d={d:.3f},format=rgba,colorchannelmixer=aa={min(fl, 1.0):.3f},"
+            f"fade=t=out:st=0:d={d:.3f}:alpha=1[fw{idx}];"
+            f"[pv{idx}][fw{idx}]overlay=eof_action=pass:format=auto,format=yuv420p[v{idx}]")
 
 
 def build_command(tl: Timeline, clip_path: str, music_path: str, out_path: str, *, layout: str = "template",
                   title: dict | None = None, overlay: dict | None = None, volume: float = 0.9,
-                  fps: int = 60, preview: bool = False, workdir: str | None = None, center_x: float = 0.5):
+                  fps: int = 60, preview: bool = False, workdir: str | None = None, center_x: float = 0.5,
+                  encoder: str = ""):
     title = title or {}
     overlay = overlay or {}
     wd = Path(workdir or tempfile.mkdtemp(prefix="pogmaker_"))
@@ -85,8 +129,8 @@ def build_command(tl: Timeline, clip_path: str, music_path: str, out_path: str, 
     x, y, ww, wh = lay["win"]
     if lay["bg"] == "blur":
         fgs.append("[game]split[ga][gb]")
-        fgs.append(f"[ga]scale={W0}:{H0}:force_original_aspect_ratio=increase,crop={W0}:{H0},boxblur=36:6,"
-                   f"eq=brightness=-0.12:saturation=1.2[bg]")
+        fgs.append(f"[ga]scale={W0}:{H0}:force_original_aspect_ratio=increase,crop={W0}:{H0},gblur=sigma=28,"
+                   f"colorlevels=romax=0.82:gomax=0.82:bomax=0.82,hue=s=1.2[bg]")
         fgs.append(f"[bg][gb]overlay={x}:{y}[comp]")
     elif lay["bg"] == "black":
         fgs.append(f"color=c=black:s={W0}x{H0}:r={fps}:d={tl.total + 0.5:.3f}[bg]")
@@ -118,8 +162,7 @@ def build_command(tl: Timeline, clip_path: str, music_path: str, out_path: str, 
     script = wd / "graph.txt"
     script.write_text(";\n".join(fgs), encoding="utf-8")
     cmd += ["-/filter_complex", str(script), "-map", "[vout]", "-map", "[aout]", "-t", f"{tl.total:.3f}",
-            "-c:v", "libx264", "-preset", "ultrafast" if preview else "medium", "-crf", "30" if preview else "19",
-            "-pix_fmt", "yuv420p", "-r", str(fps), "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out_path]
+            *encoder_args(pick_encoder(ff, encoder), preview), "-pix_fmt", "yuv420p", "-r", str(fps), "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out_path]
     return cmd
 
 

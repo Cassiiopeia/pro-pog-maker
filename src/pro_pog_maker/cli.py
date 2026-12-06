@@ -47,7 +47,8 @@ def main(argv=None):
     s.add_argument("--project"); s.add_argument("--out"); s.add_argument("--preview", action="store_true")
     s.add_argument("--no-render", action="store_true")
 
-    s = sub.add_parser("scan", help="list clips in a folder"); s.add_argument("folder")
+    s = sub.add_parser("scan", help="list clips in a folder (default: clips_dir, or the GG Moments folder)")
+    s.add_argument("folder", nargs="?")
     s.add_argument("--game"); s.add_argument("--limit", type=int, default=30)
     s.add_argument("--events-only", action="store_true"); s.add_argument("--recursive", action="store_true")
     s = sub.add_parser("probe", help="read one clip's metadata"); s.add_argument("clip")
@@ -97,7 +98,7 @@ def main(argv=None):
     s = sub.add_parser("wait-answer", help="wait for the human's answer"); s.add_argument("id")
     s.add_argument("--timeout", type=float, default=60.0, help="seconds")
     sub.add_parser("mcp", help="run the MCP server (stdio)")
-    sub.add_parser("doctor", help="show which ffmpeg/ffprobe/encoder will be used")
+    sub.add_parser("doctor", help="show which ffmpeg/ffprobe/encoder and clips folder will be used")
 
     a = ap.parse_args(argv)
     try:

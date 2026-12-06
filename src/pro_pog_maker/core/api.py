@@ -9,7 +9,8 @@ import re
 from pathlib import Path
 from typing import Callable
 
-from ..config import load_config, preset_for_game
+from ..config import load_config, preset_for_game, save_config
+from .clip_folder import detect_clips_dir
 from .meta import ClipInfo, read_clip
 from .project import LockedError, Project  # noqa: F401  (LockedError: re-export)
 from .recommend import recommend_style, suggest_titles, default_description
@@ -336,13 +337,37 @@ def resolve_suggestion(p: Project, suggestion_id: str, is_accepted: bool) -> dic
 
 
 # ---------- clips and music outside a project ----------
-def find_clips(folder: str, game: str | None = None, events_only: bool = False, limit: int | None = None,
+def clips_dir(should_save: bool = True) -> dict:
+    """The clips folder: config clips_dir, else detected (GG Moments' save path, then common folders) and, with
+    should_save, written to config so later starts use it. {"path", "source": config|gg_moments|common_folder},
+    or {} when nothing is found."""
+    cfg = load_config()
+    if cfg.get("clips_dir"):
+        return {"path": cfg["clips_dir"], "source": "config"}
+    found = detect_clips_dir()
+    if found and should_save:
+        cfg["clips_dir"] = found["path"]
+        save_config(cfg)
+    return found
+
+
+def _clips_folder_or_detected(folder: str | None) -> str:
+    if folder:
+        return folder
+    found = clips_dir()
+    if not found:
+        raise FileNotFoundError("no clips folder: give one, or set clips_dir in config (GG Moments folder not found)")
+    return found["path"]
+
+
+def find_clips(folder: str | None, game: str | None = None, events_only: bool = False, limit: int | None = None,
                recursive: bool = False) -> list[ClipInfo]:
+    """folder None/empty: the clips folder from clips_dir()."""
     from .scan import scan_folder
-    return scan_folder(folder, recursive=recursive, game=game, with_events_only=events_only, limit=limit)
+    return scan_folder(_clips_folder_or_detected(folder), recursive=recursive, game=game, with_events_only=events_only, limit=limit)
 
 
-def scan_clips(folder: str, game: str | None = None, events_only: bool = False, limit: int | None = None,
+def scan_clips(folder: str | None, game: str | None = None, events_only: bool = False, limit: int | None = None,
                recursive: bool = False) -> list[dict]:
     """find_clips as JSON for CLI and MCP (seconds rounded to 0.1)."""
     clips = find_clips(folder, game=game, events_only=events_only, limit=limit, recursive=recursive)
@@ -382,12 +407,12 @@ def upload_short(p: Project, privacy: str | None = None, publish_at: str | None 
 
 
 def doctor() -> dict:
-    """Which ffmpeg/ffprobe and video encoder a render would use, and where the config lives."""
+    """Which ffmpeg/ffprobe and video encoder a render would use, where the config lives, and the clips folder."""
     from ..config import config_dir, find_tool
     from ..render.ffmpeg_render import pick_encoder
     ffmpeg = find_tool("ffmpeg")
     return {"ffmpeg": ffmpeg, "ffprobe": find_tool("ffprobe"), "encoder": pick_encoder(ffmpeg),
-            "config_dir": str(config_dir())}
+            "config_dir": str(config_dir()), "clips_dir": clips_dir(should_save=False)}
 
 
 # ---------- views ----------

@@ -53,8 +53,12 @@ class MainWindow(QMainWindow):
         self.poll.start(700)
         if project_path:
             self.open_project(project_path)
-        if self.cfg.get("clips_dir"):
-            self.scan(self.cfg["clips_dir"])
+        found_clips_dir = api.clips_dir()
+        if found_clips_dir:
+            self.cfg = load_config()
+            self.scan(found_clips_dir["path"])
+            if found_clips_dir["source"] != "config":
+                self.statusBar().showMessage(f"클립 폴더를 자동으로 찾았습니다: {found_clips_dir['path']}", 8000)
         self._poll_ui_link()
 
     # ---------------- UI construction ----------------

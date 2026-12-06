@@ -1,0 +1,12 @@
+# PRO-POG-MAKER
+
+SteelSeries GG clips into 9:16 shorts cut to the drop of a trending song. Python app with UI, CLI and MCP server.
+
+## Rules
+
+- All work is issue based. Branch name `YYYYMMDD_#<issue>_<title>`, cut from `develop`, PR back to `develop`.
+- Branches: issue branch > `develop` > `main` (release PR, versioning, changelog) > `deploy` (promote PR, merge commit; created at the first deploy).
+- Never commit to `main` or `develop` directly. Merging PRs is the owner's decision.
+- Never commit secrets (OAuth client files, tokens, `.env`). The YouTube upload defaults to private.
+- Evidence (screenshot, render, log) goes into the issue report, see `PROJECTOPS-SETUP-GUIDE.md`.
+- Release automation lives in `.github/workflows/PROJECT-*`; `version.yml` holds the version.

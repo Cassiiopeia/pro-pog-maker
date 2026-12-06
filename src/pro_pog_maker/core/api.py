@@ -1,0 +1,232 @@
+"""Core operations on a project. UI, CLI and the MCP server all call these (and nothing else)."""
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+from typing import Callable
+
+from ..config import load_config, preset_for_game
+from .meta import ClipInfo, read_clip
+from .project import Project, LockedError
+from .recommend import recommend_style, suggest_titles, default_description
+from .timeline import Timeline, plan_timeline, kill_frame_error, PlanError
+
+
+# ---------- project lifecycle ----------
+def create_project(path: str | Path, clip: str, music: str | None = None, style: str | None = None,
+                   name: str | None = None, actor: str = "agent") -> Project:
+    path = Path(path)
+    if path.suffix != ".json":
+        path = path.with_suffix(".pogproject.json")
+    p = Project.create(path, name=name or Path(clip).stem)
+    cfg = load_config()
+    p.set("clip.path", str(clip), actor="system", record=False)
+    p.set("layout", cfg.get("layout", "template"), actor="system", record=False)
+    ov = dict(cfg["overlay"])
+    p.set("overlay", ov, actor="system", record=False)
+    if music:
+        p.set("music.path", str(music), actor=actor, record=False)
+    if style:
+        p.set("style", style.upper(), actor=actor, record=False)
+    p.log(f"project created for {Path(clip).name}")
+    p.save()
+    return p
+
+
+def open_project(path: str | Path) -> Project:
+    return Project.load(path)
+
+
+# ---------- analysis ----------
+def analyze_clip(p: Project) -> dict:
+    path = p.get("clip.path")
+    if not path or not Path(path).exists():
+        raise FileNotFoundError(f"clip not found: {path}")
+    info = read_clip(path)
+    p.set_derived("analysis.clip", info.to_dict())
+    p.set_derived("analysis.style_reco", recommend_style(info))
+    p.save()
+    return p.get("analysis.clip")
+
+
+def clip_info(p: Project) -> ClipInfo:
+    d = p.get("analysis.clip")
+    if not d:
+        analyze_clip(p)
+        d = p.get("analysis.clip")
+    return ClipInfo.from_dict(d)
+
+
+def analyze_music_file(p: Project, force: bool = False) -> dict:
+    from ..music.analyze import analyze_music
+    mp = p.get("music.path")
+    if not mp or not Path(mp).exists():
+        raise FileNotFoundError(f"music file not found: {mp!r} (set music.path or fetch_music)")
+    cur = p.get("analysis.music")
+    stamp = os.path.getmtime(mp)
+    if cur and not force and cur.get("path") == str(mp) and cur.get("_mtime") == stamp:
+        return cur
+    a = analyze_music(mp).to_dict()
+    a["_mtime"] = stamp
+    from ..music.recommend import shorts_fit
+    top = a["drops"][0] if a["drops"] else None
+    a["shorts_fit"] = shorts_fit(a["tempo"], top and top["score"], top and top["time"], a.get("kick_strength"))
+    p.set_derived("analysis.music", a)
+    if not p.get("music.title"):
+        p.set_derived("music.title", Path(mp).stem)
+    p.save()
+    return a
+
+
+# ---------- timeline ----------
+def plan(p: Project) -> Timeline:
+    clip = clip_info(p)
+    ma = p.get("analysis.music")
+    if not ma:
+        ma = analyze_music_file(p)
+    tl = plan_timeline(
+        clip, ma["beats"], ma["drops"], style=p.get("style", "A"), length_sec=float(p.get("length_sec", 30)),
+        trim=(p.get("trim.start"), p.get("trim.end")), offset_ms=float(p.get("sync.offset_ms", 0)),
+        drop_index=int(p.get("sync.drop_index", 0)), drop_time=p.get("sync.drop_time"),
+        anchor=p.get("clip.anchor"), music_duration=ma.get("duration"), intro=p.get("intro", "hook"),
+    )
+    p.set_derived("analysis.timeline", tl.to_dict())
+    return tl
+
+
+def sync_report(p: Project) -> dict:
+    tl = Timeline.from_dict(p.get("analysis.timeline"))
+    err = kill_frame_error(tl, float(p.get("sync.offset_ms", 0)))
+    return {"style": tl.style, "total_sec": tl.total, "drop_music_time": tl.drop_music, "drop_out_time": tl.drop_out,
+            "music_start": tl.music_start, "kill_vs_drop_error_sec": round(err, 4), "notes": tl.notes,
+            "segments": [{"label": s.label, "kind": s.kind, "out": [s.out_start, round(s.out_start + s.out_dur, 3)],
+                          "src": [s.src_start, round(s.src_start + s.src_dur, 3)]} for s in tl.segments]}
+
+
+def auto_edit(p: Project, actor: str = "agent") -> dict:
+    """One-shot draft: analyse clip+music, recommend style/length/title, sync to the best drop. Respects locks."""
+    notes = []
+    clip = clip_info(p)
+    reco = recommend_style(clip)
+    p.set_derived("analysis.style_reco", reco)
+    if not p.is_locked("style") and p.get("style") in (None, "", "A") and not p.get("analysis.timeline"):
+        r = p.set("style", reco["style"], actor="auto", summary=f"style -> {reco['style']} ({reco['reason']})")
+    if not p.is_locked("length_sec") and not p.get("analysis.timeline"):
+        p.set("length_sec", reco["length_sec"], actor="auto", record=False)
+    cands = suggest_titles(clip, p.get("style"))
+    p.set_derived("title.candidates", cands)
+    if cands and not p.is_locked("title") and not p.get("title.text"):
+        t = cands[0]
+        p.set("title.tag", t["tag"], actor="auto", record=False)
+        p.set("title.text", t["text"], actor="auto", record=False)
+        p.set("title.hook", t["hook"], actor="auto", record=False)
+        p.log(f"title -> {t['tag']} / {t['text']}")
+    if p.get("music.path"):
+        analyze_music_file(p)
+        plan(p)
+        rep = sync_report(p)
+        p.log(f"auto-edit: style {rep['style']}, {rep['total_sec']}s, drop {rep['drop_music_time']}s, "
+              f"kill/drop error {rep['kill_vs_drop_error_sec']}s")
+    else:
+        notes.append("no music yet: pick one (recommend_music / set music.path) then call auto_edit or resync")
+    _ensure_upload_meta(p, clip)
+    p.data["revision"] += 1
+    p.save()
+    return {"style_reco": reco, "notes": notes, "state": summary(p)}
+
+
+def resync(p: Project, drop_index: int | None = None) -> dict:
+    """Recompute drop sync from the CURRENT state: human values (trim, length, volume, offset, style...) stay."""
+    if drop_index is not None and not p.is_locked("sync.drop_index"):
+        p.set("sync.drop_index", int(drop_index), actor="auto", record=False)
+    analyze_music_file(p)
+    plan(p)
+    rep = sync_report(p)
+    kept = [l for l in p.data["locks"]]
+    p.log(f"resync: kept human values {kept}; drop {rep['drop_music_time']}s, kill/drop error {rep['kill_vs_drop_error_sec']}s")
+    p.data["revision"] += 1
+    p.save()
+    return {"sync": rep, "kept_locked": kept}
+
+
+def _ensure_upload_meta(p: Project, clip: ClipInfo):
+    if p.is_locked("upload"):
+        return
+    ov = p.get("overlay", {})
+    desc, tags = default_description(p.get("title"), clip, ov.get("handle", ""))
+    title = f"{p.get('title.tag', '')} {p.get('title.text', '')}".strip()
+    if not p.get("upload.title"):
+        p.set_derived("upload.title", (title + " #shorts")[:100])
+    if not p.get("upload.description"):
+        p.set_derived("upload.description", desc)
+    p.set_derived("upload.tags", tags)
+
+
+def pick_title(p: Project, index: int, actor: str = "human") -> dict:
+    c = p.get("title.candidates")[index]
+    p.set_many({"title.tag": c["tag"], "title.text": c["text"], "title.hook": c["hook"]}, actor=actor,
+               summary=f"title -> {c['tag']} / {c['text']}")
+    p.set_derived("upload.title", (f"{c['tag']} {c['text']} #shorts")[:100])
+    p.save()
+    return c
+
+
+# ---------- render ----------
+def output_dir(p: Project) -> Path:
+    cfg = load_config()
+    d = Path(cfg.get("output_dir") or (p.path.parent / "output"))
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _slug(s: str) -> str:
+    s = re.sub(r"[^\w가-힣]+", "_", s, flags=re.UNICODE).strip("_")
+    return s[:40] or "short"
+
+
+def render(p: Project, preview: bool = False, out_path: str | None = None,
+           progress: Callable[[float], None] | None = None) -> str:
+    from ..render.ffmpeg_render import render_timeline
+    tl = plan(p)
+    clip = clip_info(p)
+    preset = preset_for_game(clip.game)
+    cx = float(preset.get("crop", {}).get("center_x", 0.5))
+    if not out_path:
+        name = _slug(p.get("title.text") or p.get("name"))
+        suffix = "_preview" if preview else ""
+        out_path = str(output_dir(p) / f"{p.get('name')}_{tl.style}_{name}{suffix}.mp4")
+    cfg = load_config()
+    render_timeline(
+        tl, clip.path, p.get("music.path"), out_path, layout=p.get("layout", "template"), title=p.get("title"),
+        overlay=p.get("overlay"), volume=float(p.get("music.volume", 0.9)), fps=int(cfg.get("fps", 60)),
+        preview=preview, center_x=cx, progress=progress,
+        workdir=str(p.path.parent / ".work" / p.path.stem),
+    )
+    p.set_derived("outputs.preview" if preview else "outputs.render", out_path)
+    p.log(f"{'preview' if preview else 'render'} -> {out_path}")
+    p.save()
+    return out_path
+
+
+# ---------- views ----------
+def summary(p: Project) -> dict:
+    """Compact state for agents (the full document is `p.data`)."""
+    tl = p.get("analysis.timeline")
+    clip = p.get("analysis.clip") or {}
+    return {
+        "project": str(p.path), "revision": p.get("revision"), "name": p.get("name"),
+        "clip": {"path": p.get("clip.path"), "game": clip.get("game"), "duration": clip.get("duration"),
+                 "trigger": clip.get("trigger"), "events": clip.get("events")},
+        "style": p.get("style"), "layout": p.get("layout"), "length_sec": p.get("length_sec"),
+        "trim": p.get("trim"), "music": p.get("music"), "sync": p.get("sync"), "title": {
+            k: v for k, v in p.get("title").items() if k != "candidates"},
+        "title_candidates": p.get("title.candidates"), "style_reco": p.get("analysis.style_reco"),
+        "overlay": p.get("overlay"), "locks": p.get("locks"),
+        "timeline": None if not tl else {"total": tl["total"], "drop_out": tl["drop_out"],
+                                         "drop_music": tl["drop_music"], "music_start": tl["music_start"],
+                                         "segments": len(tl["segments"]), "notes": tl["notes"]},
+        "outputs": p.get("outputs"), "upload": p.get("upload"),
+        "pending_requests": p.pending_requests(),
+        "open_suggestions": [s for s in p.get("suggestions") if s["status"] == "open"],
+    }

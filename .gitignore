@@ -25,3 +25,19 @@ token*.json
 /output/
 *.mp4
 *.mov
+
+# PRO-POG-MAKER
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.work/
+*.spec
+# secrets / user state - never commit
+client_secret*.json
+token*.json
+credentials*.json
+*.pogproject.json

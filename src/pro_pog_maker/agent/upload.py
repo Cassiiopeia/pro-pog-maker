@@ -1,0 +1,111 @@
+"""YouTube upload (Data API v3 videos.insert, installed-app OAuth).
+
+- client_secret.json is placed by the user in the config dir (%APPDATA%\\pro-pog-maker); the OAuth token is
+  stored there too (token.json, chmod 600) and never in the repo / project file / logs.
+- default privacy is private; scheduled publish uses status.publishAt (requires private).
+- switching to public needs confirm_public=True (CLI --yes-public, MCP confirm_public) — a human decision.
+"""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+from ..config import config_dir
+from ..core.project import Project
+
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+CATEGORY_GAMING = "20"
+
+
+class UploadError(RuntimeError):
+    pass
+
+
+def client_secret_path() -> Path:
+    return config_dir() / "client_secret.json"
+
+
+def token_path() -> Path:
+    return config_dir() / "token.json"
+
+
+def build_insert_body(p: Project, privacy: str | None = None, publish_at: str | None = None,
+                      confirm_public: bool = False) -> dict:
+    u = p.get("upload")
+    privacy = privacy or u.get("privacy") or "private"
+    publish_at = publish_at or u.get("publish_at")
+    if privacy not in ("private", "unlisted", "public"):
+        raise UploadError(f"invalid privacy {privacy!r}")
+    if privacy == "public" and not confirm_public:
+        raise UploadError("public upload needs explicit human confirmation (confirm_public / --yes-public)")
+    title = (u.get("title") or "").strip()
+    if not title:
+        raise UploadError("upload.title is empty (run auto_edit or set upload.title)")
+    tags = list(u.get("tags") or [])
+    if "shorts" not in [t.lower() for t in tags]:
+        tags.append("shorts")
+    desc = u.get("description") or ""
+    if "#shorts" not in desc.lower():
+        desc = (desc + "\n\n#shorts").strip()
+    status: dict = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}
+    if publish_at:
+        # publishAt only works while the video is private; YouTube flips it to public at that time.
+        datetime.fromisoformat(publish_at.replace("Z", "+00:00"))
+        status["privacyStatus"] = "private"
+        status["publishAt"] = publish_at
+    return {"snippet": {"title": title[:100], "description": desc[:5000], "tags": tags[:30],
+                        "categoryId": CATEGORY_GAMING}, "status": status}
+
+
+def get_credentials():
+    from google.oauth2.credentials import Credentials
+    from google.auth.transport.requests import Request
+    from google_auth_oauthlib.flow import InstalledAppFlow
+    creds = None
+    tp = token_path()
+    if tp.exists():
+        creds = Credentials.from_authorized_user_file(str(tp), SCOPES)
+    if creds and creds.valid:
+        return creds
+    if creds and creds.expired and creds.refresh_token:
+        creds.refresh(Request())
+    else:
+        cs = client_secret_path()
+        if not cs.exists():
+            raise UploadError(f"put your OAuth client file at {cs} (Google Cloud Console -> OAuth client 'Desktop app')")
+        flow = InstalledAppFlow.from_client_secrets_file(str(cs), SCOPES)
+        creds = flow.run_local_server(port=0)
+    tp.write_text(creds.to_json(), encoding="utf-8")
+    try:
+        os.chmod(tp, 0o600)
+    except OSError:
+        pass
+    return creds
+
+
+def upload(p: Project, video_path: str | None = None, privacy: str | None = None, publish_at: str | None = None,
+           confirm_public: bool = False, dry_run: bool = True, service=None) -> dict:
+    """dry_run (default) only builds the request. A real upload needs dry_run=False and the owner's OAuth."""
+    video = video_path or p.get("outputs.render")
+    if not video or not Path(video).exists():
+        raise UploadError(f"rendered video not found: {video!r} (render first)")
+    body = build_insert_body(p, privacy, publish_at, confirm_public)
+    if dry_run:
+        return {"dry_run": True, "file": video, "size_mb": round(Path(video).stat().st_size / 1e6, 2), "body": body}
+    from googleapiclient.http import MediaFileUpload
+    if service is None:
+        from googleapiclient.discovery import build
+        service = build("youtube", "v3", credentials=get_credentials(), cache_discovery=False)
+    media = MediaFileUpload(video, mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True)
+    req = service.videos().insert(part="snippet,status", body=body, media_body=media)
+    resp = None
+    while resp is None:
+        _status, resp = req.next_chunk()
+    vid = resp.get("id")
+    p.set_derived("upload.video_id", vid)
+    p.set_derived("upload.privacy", body["status"]["privacyStatus"])
+    p.log(f"uploaded video id {vid} ({body['status']['privacyStatus']})")   # id only; never tokens
+    p.save()
+    return {"dry_run": False, "video_id": vid, "url": f"https://youtube.com/shorts/{vid}",
+            "privacy": body["status"]["privacyStatus"]}

@@ -41,7 +41,8 @@ needs:
         scores: {fit: 4, maintenance: 5, deps: 3, windows: 5, quality: 5, tests: 5, extract: 5}
         total: 45
         decision: pip
-        take: ["scenedetect.detect(path, ContentDetector(threshold=27))", "AdaptiveDetector for camera-pan heavy game footage"]
+        take: ["SceneManager + ContentDetector(threshold=27) on a 320px ffmpeg proxy of the edit window"]
+        landed: "#14 src/pro_pog_maker/core/scenes.py (extra `scenes`, ffmpeg fallback), api.analyze_clip -> analysis.scenes"
         why: "장면 변화 검출의 사실상 표준. 테스트·문서 충실, pip scenedetect[opencv-headless]로 바로 사용."
       - repo: librosa/librosa
         url: https://github.com/librosa/librosa

@@ -47,6 +47,7 @@ PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` �
 | PyInstaller | GPL-2.0 + bootloader 예외 | 빌드 도구로만 사용, 결과 exe는 GPL 아님 |
 | librosa (ISC), numpy / scipy (BSD-3), soundfile (BSD-3), Pillow (HPND) | permissive | |
 | mcp (MIT), requests (Apache-2.0), google-api-python-client / google-auth-oauthlib (Apache-2.0), yt-dlp (Unlicense) | permissive | |
+| scenedetect / PySceneDetect (BSD-3-Clause, [Breakthrough/PySceneDetect](https://github.com/Breakthrough/PySceneDetect)), opencv-python (Apache-2.0, 휠 안에 LGPL FFmpeg 포함) | permissive | 선택 extra `scenes`: 장면 전환 검출 `core/scenes.py` (#14). 없으면 ffmpeg scene 점수로 폴백 |
 | beat-this ([CPJKU/beat_this](https://github.com/CPJKU/beat_this), MIT — code and published weights, README License 절), torch (BSD-3-Clause) | permissive | 선택 extra `beats`: 비트·다운비트 엔진 `music/analyze.py` (#16). 체크포인트 final0(77 MB)는 첫 사용 때 내려받음. 없으면 librosa 경로 |
 | FFmpeg ([BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) `win64-lgpl-shared`) | **LGPL-3.0** (빌드 스크립트 MIT) | exe 배포본 `ffmpeg/` 폴더에 ffmpeg.exe·ffprobe.exe·DLL 동봉, 같은 폴더에 `LICENSE.txt`와 소스 위치를 적은 `FFMPEG-NOTICE.txt`. GPL 구성요소(libx264 등) 없는 빌드라 H.264 인코딩은 libopenh264(BSD)를 자동 사용. 별도 프로세스로만 호출하며 사용자가 다른 ffmpeg로 교체 가능(`config.json`의 `ffmpeg`). 앱 필터 그래프는 LGPL 필터만 사용(`tests/test_render_smoke.py` 검사). |
 

@@ -19,8 +19,9 @@ mcp = ["mcp>=2"]
 upload = ["google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
 fetch = ["yt-dlp"]
 beats = ["beat-this>=1.0"]  # pulls torch (CPU ~200 MB); kept out of dev/all
-dev = ["pytest", "pyinstaller", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
-all = ["PySide6", "mcp", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
+scenes = ["scenedetect>=0.7"]
+dev = ["pytest", "pyyaml", "scenedetect>=0.7", "pyinstaller", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
+all = ["PySide6", "mcp", "scenedetect>=0.7", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
 
 [project.scripts]
 pro-pog-maker = "pro_pog_maker.cli:main"

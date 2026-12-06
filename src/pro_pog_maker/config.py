@@ -87,7 +87,7 @@ def find_tool(name: str) -> str:
         cands.append(Path(sys.executable).parent / exe)
         cands.append(Path(sys.executable).parent / "ffmpeg" / exe)
     for c in cands:
-        if c.exists():
+        if c.is_file():   # on Linux 'ffmpeg' next to the exe may be the bundled folder itself
             return str(c)
     found = shutil.which(name)
     if not found:

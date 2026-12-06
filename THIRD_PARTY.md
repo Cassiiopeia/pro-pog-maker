@@ -51,7 +51,7 @@ PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` �
 |---|---|---|
 | Black Han Sans (`assets/fonts/BlackHanSans-Regular.ttf`) | SIL OFL 1.1 | 제목 폰트. `assets/fonts/OFL-BlackHanSans.txt` 동봉 |
 | Pretendard (`assets/fonts/Pretendard-Regular.otf`, `Pretendard-SemiBold.otf`) v1.3.9 | SIL OFL 1.1 — Copyright (c) 2021, Kil Hyung-jin | UI 기본 한글 폰트. `assets/fonts/OFL-Pretendard.txt` 동봉 |
-| [Lucide](https://github.com/lucide-icons/lucide) icons (`lucide-static@1.88.0`, 22개 SVG) | ISC — Copyright (c) 2026 Lucide Icons and Contributors | 버튼·탭·잠금·재생·빈 상태·로딩 아이콘. 원본 SVG 그대로(주석 줄만 뺌), 색은 실행 시 테마 토큰으로. `assets/icons/LICENSE-lucide.txt` 동봉 — `ui/icons.py` |
+| [Lucide](https://github.com/lucide-icons/lucide) icons (`lucide-static@1.88.0`, 23개 SVG) | ISC — Copyright (c) 2026 Lucide Icons and Contributors | 버튼·탭·잠금·재생·빈 상태·로딩 아이콘. 원본 SVG 그대로(주석 줄만 뺌), 색은 실행 시 테마 토큰으로. `assets/icons/LICENSE-lucide.txt` 동봉 — `ui/icons.py` |
 | PySide6 / Qt | LGPL-3.0 | 동적 링크, exe는 onedir 배포(사용자가 Qt DLL 교체 가능). 미사용 Qt 모듈(Quick/Qml/Pdf/WebEngine 등)은 빌드에서 제외 |
 | [superqt](https://github.com/pyapp-kit/superqt) (+ qtpy, MIT) | BSD-3-Clause | `QLabeledDoubleRangeSlider`(트림 시작/끝 두 손잡이 슬라이더), `superqt.utils.qthrottled`(드래그 중 타임라인 미리보기). pip 의존성(`ui` extra), 코드 복사 없음 — `ui/edit_panel.py` |
 | [PyQtDarkTheme](https://github.com/5yutan5/PyQtDarkTheme) via `pyqtdarktheme-fork` (+ darkdetect, BSD-3-Clause) | MIT | `qdarktheme.setup_theme("dark", custom_colors={"primary": ...})` 한 줄로 앱 전체 다크 테마. 원본 PyPI 2.1.0은 Python<3.12라 같은 모듈명(`qdarktheme`)의 MIT 포크를 씀. 없으면 기존 QSS + Fusion 다크 팔레트로 폴백. 코드 복사 없음 — `ui/theme.py` |

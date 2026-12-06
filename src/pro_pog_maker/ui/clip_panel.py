@@ -1,6 +1,8 @@
-"""Left column: pick a clip folder or project, list the clips found (with KILL/DEATH times)."""
+"""Left column: pick a clip folder or project, the shorts projects listed for the window (agent-made ones too),
+and the clips found (with KILL/DEATH times)."""
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
@@ -12,6 +14,8 @@ from ..core.meta import ClipInfo
 from .icons import icon
 from .theme import COLORS
 from .widgets import BusyBanner, EmptyState, Worker
+
+NO_CLIPS_FOLDER_HINT = "클립 폴더를 찾지 못했습니다. '폴더 열기'로 GG 클립 폴더를 고르거나 창에 끌어다 놓으세요"
 
 if TYPE_CHECKING:
     from .app import MainWindow
@@ -38,12 +42,19 @@ class ClipPanel(QWidget):
         row.addWidget(b)
         row.addWidget(b2)
         lv.addLayout(row)
+        projects_label = QLabel("쇼츠 프로젝트 (에이전트가 만든 것 포함, 더블클릭으로 열기)")
+        projects_label.setObjectName("section")
+        lv.addWidget(projects_label)
+        self.project_list = QListWidget()
+        self.project_list.setMaximumHeight(170)
+        self.project_list.itemDoubleClicked.connect(lambda it: win.open_project(it.data(Qt.UserRole)))
+        lv.addWidget(self.project_list)
         self.only_events = QCheckBox("킬 이벤트 있는 클립만")
         self.only_events.setChecked(True)
         lv.addWidget(self.only_events)
         self.clip_list = QListWidget()
         self.clip_list.itemDoubleClicked.connect(lambda it: win.new_from_clip(it.data(Qt.UserRole)))
-        self.empty = EmptyState("inbox", "클립이 없어요", "GG 클립 폴더를 고르거나 파일·폴더를 창에 끌어다 놓으세요")
+        self.empty = EmptyState("inbox", "클립이 없어요", NO_CLIPS_FOLDER_HINT)
         self.stack = QStackedWidget()
         self.stack.addWidget(self.empty)
         self.stack.addWidget(self.clip_list)
@@ -54,6 +65,20 @@ class ClipPanel(QWidget):
         nb.setObjectName("primary")
         nb.clicked.connect(lambda: self.clip_list.currentItem() and win.new_from_clip(self.clip_list.currentItem().data(Qt.UserRole)))
         lv.addWidget(nb)
+
+    def refresh_projects(self, current_path: str):
+        """current_path: the project open in the window ('' when none), marked with the play icon."""
+        self.project_list.clear()
+        for x in reversed(api.list_ui_projects()["projects"]):
+            is_current = bool(current_path) and Path(x["path"]).resolve() == Path(current_path).resolve()
+            it = QListWidgetItem(f"{x['name']}" + ("" if x["exists"] else " (파일 없음)"))
+            if is_current:
+                it.setIcon(icon("play", COLORS["accent"]))
+            elif x["by"] == "agent":
+                it.setIcon(icon("bot"))
+            it.setData(Qt.UserRole, x["path"])
+            it.setToolTip(x["path"] + ("  (열려 있음)" if is_current else "  (에이전트가 만듦)" if x["by"] == "agent" else ""))
+            self.project_list.addItem(it)
 
     def scan(self, folder: str):
         self.clip_list.clear()

@@ -47,7 +47,8 @@ def main(argv=None):
     s.add_argument("--project"); s.add_argument("--out"); s.add_argument("--preview", action="store_true")
     s.add_argument("--no-render", action="store_true")
 
-    s = sub.add_parser("scan", help="list clips in a folder"); s.add_argument("folder")
+    s = sub.add_parser("scan", help="list clips in a folder (default: clips_dir, or the GG Moments folder)")
+    s.add_argument("folder", nargs="?")
     s.add_argument("--game"); s.add_argument("--limit", type=int, default=30)
     s.add_argument("--events-only", action="store_true"); s.add_argument("--recursive", action="store_true")
     s = sub.add_parser("probe", help="read one clip's metadata"); s.add_argument("clip")
@@ -86,8 +87,18 @@ def main(argv=None):
     s = sub.add_parser("fetch-music", help="download audio from a URL (yt-dlp, personal use)"); s.add_argument("url")
     s = sub.add_parser("demo-music", help="write a synthetic build-up+drop test track"); s.add_argument("out")
     sub.add_parser("ui", help="open the UI").add_argument("project", nargs="?")
+    s = P("open-in-ui", "list the project in the running window and open it there")
+    s.add_argument("--list-only", action="store_true", help="add to the window's project list without opening")
+    sub.add_parser("ui-projects", help="projects listed in the window + whether a window is running")
+    s = sub.add_parser("ask", help="agent -> human question card in the running window")
+    s.add_argument("question"); s.add_argument("--option", action="append", default=[], help="repeat for each choice")
+    s.add_argument("--no-text", action="store_true", help="choices only, no free-text answer")
+    s.add_argument("--project", default=""); s.add_argument("--context", default="", help="one line: why you ask")
+    s = sub.add_parser("answers", help="answered and pending questions"); s.add_argument("--id", action="append")
+    s = sub.add_parser("wait-answer", help="wait for the human's answer"); s.add_argument("id")
+    s.add_argument("--timeout", type=float, default=60.0, help="seconds")
     sub.add_parser("mcp", help="run the MCP server (stdio)")
-    sub.add_parser("doctor", help="show which ffmpeg/ffprobe/encoder will be used")
+    sub.add_parser("doctor", help="show which ffmpeg/ffprobe/encoder and clips folder will be used")
 
     a = ap.parse_args(argv)
     try:
@@ -169,6 +180,16 @@ def _run(a) -> int:
     elif c == "ui":
         from .ui.app import main as ui_main
         return ui_main([a.project] if a.project else [])
+    elif c == "open-in-ui":
+        _out(api.open_in_ui(a.project, should_focus=not a.list_only))
+    elif c == "ui-projects":
+        _out(api.list_ui_projects())
+    elif c == "ask":
+        _out(api.ask_user(a.question, a.option, allows_text=not a.no_text, project=a.project, context=a.context))
+    elif c == "answers":
+        _out(api.get_answers(a.id))
+    elif c == "wait-answer":
+        _out(api.wait_answer(a.id, a.timeout))
     elif c == "doctor":
         _out(api.doctor())
     elif c == "mcp":

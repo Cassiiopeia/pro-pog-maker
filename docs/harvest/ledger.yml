@@ -731,7 +731,7 @@ needs:
         scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 5, tests: 4, extract: 5}
         total: 49
         decision: vendor
-        take: ["lucide-static@1.88.0 icons/*.svg 22개 (folder-open, file-json, lock, lock-open, play, pause, square, sparkles, refresh-cw, film, clapperboard, music, send, check, x, undo-2, lightbulb, sliders-horizontal, bot, loader-circle, inbox, audio-lines)"]
+        take: ["lucide-static@1.88.0 icons/*.svg 23개 (message-circle-question, folder-open, file-json, lock, lock-open, play, pause, square, sparkles, refresh-cw, film, clapperboard, music, send, check, x, undo-2, lightbulb, sliders-horizontal, bot, loader-circle, inbox, audio-lines)"]
         why: "선 굵기·모서리가 일정한 24px 선 아이콘, 1,500개 이상, 매주 갱신. SVG의 currentColor를 테마 토큰으로 바꿔 QtSvg로 그리면 끝이라 의존성이 없다. ISC라 LICENSE만 동봉."
         landed: "#73 src/pro_pog_maker/assets/icons/*.svg (+ LICENSE-lucide.txt), ui/icons.py"
       - repo: phosphor-icons/core

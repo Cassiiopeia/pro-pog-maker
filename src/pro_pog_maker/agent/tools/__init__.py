@@ -7,6 +7,7 @@ from .edit_tools import register_edit_tools
 from .music_tools import register_music_tools
 from .project_tools import register_project_tools
 from .publish_tools import register_publish_tools
+from .window_tools import register_window_tools
 
 __all__ = [
     "register_project_tools",
@@ -14,4 +15,5 @@ __all__ = [
     "register_edit_tools",
     "register_collaboration_tools",
     "register_publish_tools",
+    "register_window_tools",
 ]

@@ -3,6 +3,7 @@ the UI polls the file so changes made by an agent (MCP/CLI) show up live."""
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
@@ -23,6 +24,12 @@ from .preview import PreviewPlayer
 from .widgets import BusyBanner, TimelineLegend, TimelineStrip, Worker, card
 
 
+def newest_output(p: Project) -> str | None:
+    """The newer of the preview and the final render that exists, so an agent's render-only project still plays."""
+    existing = [x for x in (p.get("outputs.preview"), p.get("outputs.render")) if x and Path(x).exists()]
+    return max(existing, key=lambda x: Path(x).stat().st_mtime) if existing else None
+
+
 class MainWindow(QMainWindow):
     def __init__(self, project_path: str | None = None):
         super().__init__()
@@ -35,15 +42,25 @@ class MainWindow(QMainWindow):
         self._busy = False
         self.cfg = load_config()
         self.workers: list[Worker] = []
+        # open requests made before this window started are not replayed
+        self._handled_open_id = (api.take_open_request(None) or {}).get("id")
+        self._heartbeat_at = 0.0
+        self._link_signature = None
         self._build()
+        self.statusBar().showMessage("클립을 고르거나(왼쪽 목록/드래그앤드롭) 프로젝트를 여세요")
         self.poll = QTimer(self)
         self.poll.timeout.connect(self._check_file)
+        self.poll.timeout.connect(self._poll_ui_link)
         self.poll.start(700)
         if project_path:
             self.open_project(project_path)
-        if self.cfg.get("clips_dir"):
-            self.scan(self.cfg["clips_dir"])
-        self.statusBar().showMessage("클립을 고르거나(왼쪽 목록/드래그앤드롭) 프로젝트를 여세요")
+        found_clips_dir = api.clips_dir()
+        if found_clips_dir:
+            self.cfg = load_config()
+            self.scan(found_clips_dir["path"])
+            if found_clips_dir["source"] != "config":
+                self.statusBar().showMessage(f"클립 폴더를 자동으로 찾았습니다: {found_clips_dir['path']}", 8000)
+        self._poll_ui_link()
 
     # ---------------- UI construction ----------------
     def _build(self):
@@ -57,6 +74,7 @@ class MainWindow(QMainWindow):
         split.addWidget(card(self._preview_column()))
         self.edit = EditPanel(self)
         self.agent = AgentPanel(self)
+        self.agent.question_panel.answered.connect(self.on_question_answered)
         tabs = QTabWidget()
         tabs.addTab(self.edit, icon("sliders-horizontal"), "편집")
         tabs.addTab(self.agent, icon("bot"), "에이전트")
@@ -97,7 +115,9 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, APP_NAME, f"프로젝트를 열 수 없습니다: {e}")
             return
         self._mtime = self.p.mtime()
+        api.add_ui_project(path, self.p.get("name"), by="human")
         self.refresh()
+        self.clips.refresh_projects(str(self.p.path))
         self.statusBar().showMessage(f"프로젝트: {path}")
 
     def commit(self):
@@ -119,6 +139,38 @@ class MainWindow(QMainWindow):
             self._mtime = m
             self.refresh()
             self.statusBar().showMessage("에이전트나 CLI가 프로젝트를 바꿔서 화면을 새로 그렸습니다", 4000)
+
+    # ---------------- link with agents (core/ui_link.py) ----------------
+    def _poll_ui_link(self):
+        now = time.time()
+        if now - self._heartbeat_at >= api.UI_HEARTBEAT_INTERVAL_SECONDS:
+            self._heartbeat_at = now
+            api.ui_heartbeat(self._open_path(), self._handled_open_id)
+        request = api.take_open_request(self._handled_open_id)
+        if request and not self._busy:
+            self._handled_open_id = request["id"]
+            self.open_project(request["path"])
+            self.raise_()
+            self.activateWindow()
+            api.ui_heartbeat(self._open_path(), self._handled_open_id)
+            self.statusBar().showMessage(f"에이전트가 연 프로젝트: {request['path']}", 6000)
+        signature = api.ui_link_signature()
+        if signature != self._link_signature:
+            self._link_signature = signature
+            self.clips.refresh_projects(self._open_path() or "")
+            new_ids = self.agent.question_panel.set_questions(api.pending_questions())
+            if new_ids:
+                self.tabs.setCurrentWidget(self.agent)
+                QApplication.alert(self)
+                self.statusBar().showMessage("에이전트 질문이 도착했습니다 (에이전트 탭)", 8000)
+
+    def _open_path(self) -> str | None:
+        return str(self.p.path) if self.p else None
+
+    def on_question_answered(self, card: dict):
+        self.agent.question_panel.set_questions(api.pending_questions())
+        self._link_signature = api.ui_link_signature()
+        self.statusBar().showMessage(f"답변 전달: {card['answer']}", 5000)
 
     def set_h(self, path: str, value):
         if not self.p or self._loading:
@@ -145,8 +197,8 @@ class MainWindow(QMainWindow):
             tl = p.get("analysis.timeline")
             self.strip.set_timeline(Timeline.from_dict(tl) if tl else None)
             self.agent.refresh(p)
-            pv = p.get("outputs.preview")
-            if pv and Path(pv).exists() and getattr(self, "_loaded_preview", None) != (pv, Path(pv).stat().st_mtime):
+            pv = newest_output(p)
+            if pv and getattr(self, "_loaded_preview", None) != (pv, Path(pv).stat().st_mtime):
                 self._loaded_preview = (pv, Path(pv).stat().st_mtime)
                 self.preview.load(pv, position_ms=1500)
             self.setWindowTitle(f"{APP_NAME} — {p.get('name')}")
@@ -156,6 +208,7 @@ class MainWindow(QMainWindow):
     # ---------------- actions ----------------
     def closeEvent(self, event):
         self.preview.ensure_stopped()
+        api.ui_closed()
         super().closeEvent(event)
 
     def pick_folder(self):

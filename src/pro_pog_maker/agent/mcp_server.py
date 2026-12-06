@@ -8,7 +8,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import MCPServer
 
 from .tools import (register_collaboration_tools, register_edit_tools, register_music_tools,
-                    register_project_tools, register_publish_tools)
+                    register_project_tools, register_publish_tools, register_window_tools)
 
 
 # Ported from conneroisu/vfx-mcp@1f52aff src/vfx_mcp/core/server.py::create_mcp_server (MIT)
@@ -19,6 +19,7 @@ def create_mcp_server() -> MCPServer:
     register_edit_tools(server)
     register_collaboration_tools(server)
     register_publish_tools(server)
+    register_window_tools(server)
     return server
 
 

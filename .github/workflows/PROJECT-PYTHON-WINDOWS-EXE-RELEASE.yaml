@@ -72,6 +72,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[all,dev]"
+          # The exe is built in its own environment with only what it ships: no tests, no optional extras.
+          python -m venv build-env
+          build-env/Scripts/python -m pip install --upgrade pip
+          build-env/Scripts/python -m pip install -e ".[ui,mcp,upload,fetch]" pyinstaller
 
       - name: Bundle YouTube OAuth client (optional)
         if: github.event_name != 'pull_request'
@@ -93,7 +97,18 @@ jobs:
 
       - name: Build exe
         shell: bash
-        run: python scripts/build_exe.py --zip
+        run: build-env/Scripts/python scripts/build_exe.py --zip
+
+      - name: Smoke test the built exe
+        shell: bash
+        run: |
+          app=dist/PRO-POG-MAKER
+          smoke=$(mktemp -d)
+          "$app/ffmpeg/ffmpeg.exe" -v error -f lavfi -i "testsrc=s=640x360:r=30:d=30" -f lavfi -i "sine=f=440:d=30"             -shortest -pix_fmt yuv420p "$smoke/clip.mp4"
+          "$app/PRO-POG-MAKER.exe" demo-music "$smoke/demo.wav"
+          "$app/PRO-POG-MAKER.exe" make "$smoke/clip.mp4" --music "$smoke/demo.wav" --project "$smoke/p.pogproject.json"             --out "$smoke/short.mp4" --preview
+          for f in demo.wav short.mp4; do test -s "$smoke/$f" || { echo "::error::exe smoke test produced no $f"; exit 1; }; done
+          "$app/ffmpeg/ffprobe.exe" -v error -show_entries stream=codec_type,width,height -of csv=p=0 "$smoke/short.mp4"
 
       - name: Name assets and checksum
         id: assets

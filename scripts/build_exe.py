@@ -18,14 +18,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FFMPEG_URL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip"
-EXCLUDES = [
-    "tkinter", "matplotlib", "IPython", "pytest", "sklearn", "pandas",
-    "PySide6.QtQuick", "PySide6.QtQml", "PySide6.QtQuickWidgets", "PySide6.QtPdf", "PySide6.QtPdfWidgets",
-    "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.Qt3DCore", "PySide6.QtCharts",
-    "PySide6.QtDataVisualization", "PySide6.QtSql", "PySide6.QtTest", "PySide6.QtDesigner", "PySide6.QtBluetooth",
-    "PySide6.QtPositioning", "PySide6.QtSensors", "PySide6.QtSerialPort", "PySide6.QtWebSockets", "PySide6.QtXml",
-    "mcp.cli",
+# Qt modules the app imports: QtCore, QtGui, QtWidgets, QtMultimedia, QtSvg (+ QtNetwork/QtOpenGL they load).
+UNUSED_QT = [
+    "QtAxContainer", "QtBluetooth", "QtCanvasPainter", "QtCharts", "QtConcurrent", "QtDataVisualization", "QtDBus",
+    "QtDesigner", "QtGraphs", "QtGraphsWidgets", "QtHelp", "QtHttpServer", "QtLabsStyleKit", "QtLocation",
+    "QtMultimediaWidgets", "QtNetworkAuth", "QtNfc", "QtOpenGLWidgets", "QtPdf", "QtPdfWidgets", "QtPositioning",
+    "QtPrintSupport", "QtQml", "QtQmlFeatures", "QtQuick", "QtQuick3D", "QtQuickTest", "QtQuickWidgets",
+    "QtRemoteObjects", "QtScxml", "QtSensors", "QtSerialBus", "QtSerialPort", "QtSpatialAudio", "QtSql",
+    "QtStateMachine", "QtSvgWidgets", "QtTest", "QtTextToSpeech", "QtUiTools", "QtWebChannel", "QtWebEngineCore",
+    "QtWebEngineQuick", "QtWebEngineWidgets", "QtWebSockets", "QtWebView", "QtXml", "Qt3DCore",
 ]
+# Optional features (extras scenes, beats, trends) are imported lazily and stay out of the exe;
+# install them from source (pip install -e ".[scenes]") to use them.
+OPTIONAL_FEATURES = ["cv2", "scenedetect", "beat_this", "torch", "torchaudio", "ytmusicapi"]
+EXCLUDES = ["tkinter", "matplotlib", "IPython", "pytest", "sklearn", "pandas", "mcp.cli"] +     [f"PySide6.{m}" for m in UNUSED_QT] + OPTIONAL_FEATURES
 # files left by hooks that this app never loads
 PRUNE = [
     "_internal/PySide6/opengl32sw.dll", "_internal/PySide6/translations",

@@ -45,6 +45,7 @@ PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` �
 | PySide6 / Qt | LGPL-3.0 | 동적 링크, exe는 onedir 배포(사용자가 Qt DLL 교체 가능) |
 | librosa (ISC), numpy / scipy (BSD-3), soundfile (BSD-3), Pillow (HPND) | permissive | |
 | mcp (MIT), requests (Apache-2.0), google-api-python-client / google-auth-oauthlib (Apache-2.0), yt-dlp (Unlicense) | permissive | |
+| scenedetect / PySceneDetect (BSD-3-Clause, [Breakthrough/PySceneDetect](https://github.com/Breakthrough/PySceneDetect)), opencv-python-headless (Apache-2.0) | permissive | 선택 extra `scenes`: 장면 전환 검출 `core/scenes.py` (#14). 없으면 ffmpeg scene 점수로 폴백 |
 | FFmpeg | LGPL/GPL (빌드에 따라) | **동봉하지 않음** — 사용자가 설치하거나 `config.json`의 `ffmpeg`로 경로 지정 |
 
 ## 음악 / Music

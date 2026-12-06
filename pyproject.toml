@@ -18,8 +18,9 @@ ui = ["PySide6"]
 mcp = ["mcp>=2"]
 upload = ["google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
 fetch = ["yt-dlp"]
-dev = ["pytest", "pyinstaller", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
-all = ["PySide6", "mcp", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
+scenes = ["scenedetect[opencv-headless]>=0.6.4"]
+dev = ["pytest", "pyyaml", "scenedetect[opencv-headless]>=0.6.4", "pyinstaller", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
+all = ["PySide6", "mcp", "scenedetect[opencv-headless]>=0.6.4", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
 
 [project.scripts]
 pro-pog-maker = "pro_pog_maker.cli:main"

@@ -26,6 +26,7 @@ DEFAULT_CONFIG = {
     },
     "layout": "template",
     "music_dirs": [],
+    "kill_sound": "",        # optional short wav of the game's kill sound: clips without KILL tags are matched against it
     "recommend": {"region": "kr", "providers": ["itunes", "youtube_api"], "youtube_api_key": ""},
     "llm": {"provider": "", "note": "optional title plugin hook, see docs/agent.md"},
 }

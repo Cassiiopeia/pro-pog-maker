@@ -63,6 +63,7 @@ needs:
         total: 40
         decision: port
         take: ["audio_offset_finder/audio_offset_finder.py: mfcc, cross_correlation, std_mfcc"]
+        landed: "#15 src/pro_pog_maker/core/audio_match.py (opt-in config kill_sound; League recall 1-3% so not default)"
         why: "MFCC 교차상관으로 짧은 소리(킬 사운드 템플릿)가 긴 오디오 어디에 있는지 찾는다. 원본은 최고점 1개만 돌려주므로 여러 피크를 찾도록 고쳐 이식."
       - repo: corp14x3/EZClips
         url: https://github.com/corp14x3/EZClips
@@ -675,14 +676,16 @@ needs:
         decision: tool
         take: ["pyinstaller --onedir --add-binary 'vendor/ffmpeg/ffmpeg.exe;bin' --add-binary 'vendor/ffmpeg/ffprobe.exe;bin'"]
         why: "빌드 도구로만 쓴다. bootloader 예외 덕분에 만든 exe는 GPL이 되지 않는다."
+        landed: "scripts/build_exe.py (onedir, Qt 미사용 모듈 제외·정리)"
       - repo: BtbN/FFmpeg-Builds
         url: https://github.com/BtbN/FFmpeg-Builds
-        license: MIT (build scripts) / GPL-3.0 (gpl binaries)
+        license: MIT (build scripts) / LGPL-3.0 (lgpl binaries; gpl variants are GPL-3.0)
         scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 4, tests: 3, extract: 5}
         total: 47
         decision: tool
-        take: ["ffmpeg-master-latest-win64-gpl.zip 의 bin/ffmpeg.exe, bin/ffprobe.exe"]
-        why: "ffmpeg와 ffprobe를 둘 다 준다. libx264가 필요해 gpl 빌드. 별도 실행파일(subprocess)로만 부르고 LICENSE와 소스 위치를 THIRD_PARTY.md에 고지."
+        take: ["ffmpeg-master-latest-win64-lgpl-shared.zip 의 bin/ffmpeg.exe, bin/ffprobe.exe, bin/*.dll, LICENSE.txt"]
+        why: "ffmpeg와 ffprobe를 둘 다 준다. 2026-12-06 결정 변경: gpl 대신 lgpl-shared 빌드를 동봉(오너 지시, LGPL 권장). lgpl에는 libx264가 없어 앱이 인코더를 libx264 > libopenh264 > h264_mf 순으로 자동 선택(render/ffmpeg_render.py pick_encoder). 별도 실행파일(subprocess)로만 부르고 배포 폴더 ffmpeg/에 LICENSE.txt와 FFMPEG-NOTICE.txt(소스 위치), THIRD_PARTY.md에 고지. shared 빌드라 static(ffmpeg+ffprobe 각 133MB)보다 작다(약 155MB)."
+        landed: "scripts/build_exe.py (dist/PRO-POG-MAKER/ffmpeg/), render/ffmpeg_render.py pick_encoder"
       - repo: imageio/imageio-ffmpeg
         url: https://github.com/imageio/imageio-ffmpeg
         license: BSD-2-Clause

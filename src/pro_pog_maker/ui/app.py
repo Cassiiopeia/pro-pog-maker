@@ -7,17 +7,17 @@ import traceback
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, QThread, Signal, QUrl, QRectF
-from PySide6.QtGui import QColor, QPainter, QPen, QFont, QAction, QPixmap, QImage
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QImage
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
                                QListWidget, QListWidgetItem, QSlider, QComboBox, QLineEdit, QCheckBox, QFileDialog,
-                               QSplitter, QTabWidget, QToolButton, QProgressBar, QMessageBox, QGroupBox, QFormLayout,
-                               QPlainTextEdit)
+                               QSplitter, QTabWidget, QToolButton, QProgressBar, QMessageBox, QGroupBox)
 
 from ..config import config_dir, load_config, save_config
 from ..core import api
 from ..core.project import Project
 from ..core.timeline import Timeline, PlanError
+from ..media import AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, file_dialog_filter
 
 APP_NAME = "PRO-POG-MAKER"
 STYLE_LABELS = {"A": "A · 드랍싱크", "B": "B · 위기→반전", "C": "C · 스피드램프 POG"}
@@ -412,7 +412,6 @@ class MainWindow(QMainWindow):
     def commit(self):
         if not self.p:
             return
-        self.p.data["revision"] += 0
         self.p.save()
         self._mtime = self.p.mtime()
         self.refresh()
@@ -595,7 +594,7 @@ class MainWindow(QMainWindow):
         if not self.p:
             QMessageBox.information(self, APP_NAME, "먼저 클립을 고르세요")
             return
-        f, _ = QFileDialog.getOpenFileName(self, "음악 파일", "", "Audio (*.mp3 *.wav *.m4a *.flac *.ogg)")
+        f, _ = QFileDialog.getOpenFileName(self, "음악 파일", "", file_dialog_filter("Audio", AUDIO_EXTENSIONS))
         if f:
             self.p.set("music.path", f, actor="human")
             self.p.set_derived("analysis.music", None)
@@ -635,13 +634,12 @@ class MainWindow(QMainWindow):
         self._run_bg(lambda prog: api.auto_edit(self.p), lambda _r: (self.commit(), self.run_render(True)))
 
     def run_render(self, preview: bool):
-        if not self.p or self._busy and False:
+        if not self.p:
             return
         if not self.p.get("music.path"):
             self.pick_music()
             return
         self.statusBar().showMessage("렌더 중…")
-        self._busy = False
 
         def done(out):
             self.commit()
@@ -686,9 +684,9 @@ class MainWindow(QMainWindow):
                 self.cfg["clips_dir"] = str(f)
                 save_config(self.cfg)
                 self.scan(str(f))
-            elif f.suffix.lower() in (".mp4", ".mov", ".mkv", ".webm"):
+            elif f.suffix.lower() in VIDEO_EXTENSIONS:
                 self.new_from_clip(str(f))
-            elif f.suffix.lower() in (".mp3", ".wav", ".m4a", ".flac", ".ogg") and self.p:
+            elif f.suffix.lower() in AUDIO_EXTENSIONS and self.p:
                 self.p.set("music.path", str(f), actor="human")
                 self.p.set_derived("analysis.music", None)
                 self.commit()

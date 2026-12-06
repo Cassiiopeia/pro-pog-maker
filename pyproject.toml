@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pro-pog-maker"
-version = "0.1.0"
+version = "0.2.0"
 description = "PRO-POG-MAKER: game clips -> beat-drop synced 9:16 shorts (human + agent harness)"
 readme = "README.md"
 license = { text = "MIT" }
@@ -18,9 +18,9 @@ ui = ["PySide6"]
 mcp = ["mcp>=2"]
 upload = ["google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
 fetch = ["yt-dlp"]
-scenes = ["scenedetect[opencv-headless]>=0.6.4"]
-dev = ["pytest", "pyyaml", "scenedetect[opencv-headless]>=0.6.4", "pyinstaller", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
-all = ["PySide6", "mcp", "scenedetect[opencv-headless]>=0.6.4", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
+scenes = ["scenedetect>=0.7"]
+dev = ["pytest", "pyyaml", "scenedetect>=0.7", "pyinstaller", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2"]
+all = ["PySide6", "mcp", "scenedetect>=0.7", "google-api-python-client", "google-auth-oauthlib", "google-auth-httplib2", "yt-dlp"]
 
 [project.scripts]
 pro-pog-maker = "pro_pog_maker.cli:main"

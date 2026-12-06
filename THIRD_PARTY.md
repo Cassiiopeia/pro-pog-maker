@@ -8,12 +8,13 @@
 PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` 해서 **LICENSE 파일을 직접 열어 확인**한 결과입니다
 (확인일 2026-12-06). / License files were opened and verified in the cloned repos on 2026-12-06.
 
-## 코드를 가져온(수정 포함) 프로젝트 / Code adapted (MIT)
+## 코드를 가져온(수정 포함) 프로젝트 / Code adapted (MIT, Apache-2.0)
 
 | Project | License / Copyright | What we took | Where in this repo |
 |---|---|---|---|
 | [devbret/av-sync](https://github.com/devbret/av-sync) | MIT — Copyright (c) 2025 Bret Bernhoft | `avsync/beats.py`: `superflux_onset_env`, `track_beats` (옥타브 폴딩 포함), `_complete_beat_grid` → 비트 격자 복원. 이름·타입 힌트만 정리하고 로직은 동일. / beat grid logic, lightly refactored | `src/pro_pog_maker/music/beats.py` (functions `superflux_onset_env`, `track_beats`, `complete_beat_grid`) |
 | [ZiadAbdelkarim/beat-synced-edit](https://github.com/ZiadAbdelkarim/beat-synced-edit) | MIT — Copyright (c) 2026 Ziad Abdelkarim | `vertical_style.py` `fit_filter`: cover/contain 세로 맞춤 ffmpeg 필터 식, 그리고 "구간별 trim → concat → 음악 입히기"(`render_edit.py`)의 EDL 구조 아이디어. 필터 식을 우리 레이아웃(템플릿/블러/크롭)에 맞게 재작성. / ffmpeg cover-fit filter expression + EDL render structure | `src/pro_pog_maker/render/layout.py` (`fit_chain`), `render/ffmpeg_render.py` |
+| [bbc/audio-offset-finder](https://github.com/bbc/audio-offset-finder) @6b8b12b | Apache-2.0 — Copyright (c) 2014-24 British Broadcasting Corporation (NOTICE 파일 없음) | `audio_offset_finder/audio_offset_finder.py`: `mfcc`, `std_mfcc` 그대로, `cross_correlation`은 "짧은 템플릿이 긴 클립 안에 있는" 절반만 남겨 `template_correlation`으로 변경. 최고점 1개 대신 표준점수 피크 전부를 이벤트로 (#15) | `src/pro_pog_maker/core/audio_match.py` (`mfcc`, `std_mfcc`, `template_correlation`, `find_template`) |
 
 ## 아이디어만 참고(코드 복사 없음) / Ideas only, no code copied (MIT)
 
@@ -42,11 +43,12 @@ PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` �
 | Component | License | Note |
 |---|---|---|
 | Black Han Sans (`assets/fonts/BlackHanSans-Regular.ttf`) | SIL OFL 1.1 | 제목 폰트. `assets/fonts/OFL-BlackHanSans.txt` 동봉 |
-| PySide6 / Qt | LGPL-3.0 | 동적 링크, exe는 onedir 배포(사용자가 Qt DLL 교체 가능) |
+| PySide6 / Qt | LGPL-3.0 | 동적 링크, exe는 onedir 배포(사용자가 Qt DLL 교체 가능). 미사용 Qt 모듈(Quick/Qml/Pdf/WebEngine 등)은 빌드에서 제외 |
+| PyInstaller | GPL-2.0 + bootloader 예외 | 빌드 도구로만 사용, 결과 exe는 GPL 아님 |
 | librosa (ISC), numpy / scipy (BSD-3), soundfile (BSD-3), Pillow (HPND) | permissive | |
 | mcp (MIT), requests (Apache-2.0), google-api-python-client / google-auth-oauthlib (Apache-2.0), yt-dlp (Unlicense) | permissive | |
-| scenedetect / PySceneDetect (BSD-3-Clause, [Breakthrough/PySceneDetect](https://github.com/Breakthrough/PySceneDetect)), opencv-python-headless (Apache-2.0) | permissive | 선택 extra `scenes`: 장면 전환 검출 `core/scenes.py` (#14). 없으면 ffmpeg scene 점수로 폴백 |
-| FFmpeg | LGPL/GPL (빌드에 따라) | **동봉하지 않음** — 사용자가 설치하거나 `config.json`의 `ffmpeg`로 경로 지정 |
+| scenedetect / PySceneDetect (BSD-3-Clause, [Breakthrough/PySceneDetect](https://github.com/Breakthrough/PySceneDetect)), opencv-python (Apache-2.0, 휠 안에 LGPL FFmpeg 포함) | permissive | 선택 extra `scenes`: 장면 전환 검출 `core/scenes.py` (#14). 없으면 ffmpeg scene 점수로 폴백 |
+| FFmpeg ([BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) `win64-lgpl-shared`) | **LGPL-3.0** (빌드 스크립트 MIT) | exe 배포본 `ffmpeg/` 폴더에 ffmpeg.exe·ffprobe.exe·DLL 동봉, 같은 폴더에 `LICENSE.txt`와 소스 위치를 적은 `FFMPEG-NOTICE.txt`. GPL 구성요소(libx264 등) 없는 빌드라 H.264 인코딩은 libopenh264(BSD)를 자동 사용. 별도 프로세스로만 호출하며 사용자가 다른 ffmpeg로 교체 가능(`config.json`의 `ffmpeg`). 앱 필터 그래프는 LGPL 필터만 사용(`tests/test_render_smoke.py` 검사). |
 
 ## 음악 / Music
 이 저장소는 저작권 곡을 포함하지도 내려받지도 않습니다. 데모 렌더는 `music/synth.py`(numpy)로 만든 합성 비트를 씁니다.

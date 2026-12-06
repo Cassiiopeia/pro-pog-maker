@@ -8,9 +8,9 @@ from typing import Callable
 
 from ..config import load_config, preset_for_game
 from .meta import ClipInfo, read_clip
-from .project import Project, LockedError
+from .project import Project
 from .recommend import recommend_style, suggest_titles, default_description
-from .timeline import Timeline, plan_timeline, kill_frame_error, PlanError
+from .timeline import Timeline, plan_timeline, kill_frame_error
 
 
 # ---------- project lifecycle ----------
@@ -28,7 +28,8 @@ def create_project(path: str | Path, clip: str, music: str | None = None, style:
     if music:
         p.set("music.path", str(music), actor=actor, record=False)
     if style:
-        p.set("style", style.upper(), actor=actor, record=False)
+        p.set("style", style.upper(), actor=actor, summary=f"style -> {style.upper()} (explicit)")
+        p.lock("style")   # an explicit style is a decision: auto_edit must not replace it
     p.log(f"project created for {Path(clip).name}")
     p.save()
     return p
@@ -116,8 +117,8 @@ def auto_edit(p: Project, actor: str = "agent") -> dict:
     clip = clip_info(p)
     reco = recommend_style(clip)
     p.set_derived("analysis.style_reco", reco)
-    if not p.is_locked("style") and p.get("style") in (None, "", "A") and not p.get("analysis.timeline"):
-        r = p.set("style", reco["style"], actor="auto", summary=f"style -> {reco['style']} ({reco['reason']})")
+    if not _style_chosen(p) and not p.get("analysis.timeline"):
+        p.set("style", reco["style"], actor="auto", summary=f"style -> {reco['style']} ({reco['reason']})")
     if not p.is_locked("length_sec") and not p.get("analysis.timeline"):
         p.set("length_sec", reco["length_sec"], actor="auto", record=False)
     cands = suggest_titles(clip, p.get("style"))
@@ -140,6 +141,14 @@ def auto_edit(p: Project, actor: str = "agent") -> dict:
     p.data["revision"] += 1
     p.save()
     return {"style_reco": reco, "notes": notes, "state": summary(p)}
+
+
+def _style_chosen(p: Project) -> bool:
+    """True when a human or agent picked the style (lock, or any non-auto history entry touching it)."""
+    if p.is_locked("style"):
+        return True
+    return any("style" in h["patch"] and h["actor"] not in ("auto", "system") and not h["undone"]
+               for h in p.get("history"))
 
 
 def resync(p: Project, drop_index: int | None = None) -> dict:
@@ -167,6 +176,14 @@ def _ensure_upload_meta(p: Project, clip: ClipInfo):
     if not p.get("upload.description"):
         p.set_derived("upload.description", desc)
     p.set_derived("upload.tags", tags)
+
+
+def title_candidates(p: Project) -> list[dict]:
+    """Title candidates for the current clip and style. Writes only title.candidates."""
+    candidates = suggest_titles(clip_info(p), p.get("style"))
+    p.set_derived("title.candidates", candidates)
+    p.save()
+    return candidates
 
 
 def pick_title(p: Project, index: int, actor: str = "human") -> dict:
@@ -206,7 +223,7 @@ def render(p: Project, preview: bool = False, out_path: str | None = None,
     render_timeline(
         tl, clip.path, p.get("music.path"), out_path, layout=p.get("layout", "template"), title=p.get("title"),
         overlay=p.get("overlay"), volume=float(p.get("music.volume", 0.9)), fps=int(cfg.get("fps", 60)),
-        preview=preview, center_x=cx, progress=progress,
+        preview=preview, center_x=cx, progress=progress, encoder=cfg.get("encoder", ""),
         workdir=str(p.path.parent / ".work" / p.path.stem),
     )
     p.set_derived("outputs.preview" if preview else "outputs.render", out_path)

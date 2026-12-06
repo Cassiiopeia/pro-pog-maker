@@ -6,9 +6,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ..config import config_dir
+from ..media import VIDEO_EXTENSIONS
 from .meta import ClipInfo, read_clip
 
-VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm"}
 SKIP_DIRS = {"thumbs", "thumbnails", "Exported Clips"}
 
 
@@ -21,7 +21,7 @@ def list_video_files(folder: str | Path, recursive: bool = False) -> list[Path]:
     if root.is_file():
         return [root]
     it = root.rglob("*") if recursive else root.iterdir()
-    files = [p for p in it if p.is_file() and p.suffix.lower() in VIDEO_EXT
+    files = [p for p in it if p.is_file() and p.suffix.lower() in VIDEO_EXTENSIONS
              and not (set(p.parts) & SKIP_DIRS)]
     return sorted(files)
 

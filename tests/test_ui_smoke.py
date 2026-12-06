@@ -4,6 +4,7 @@ import os
 import pytest
 
 pytest.importorskip("PySide6")
+pytest.importorskip("superqt")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
@@ -41,3 +42,33 @@ def test_request_from_agent_panel_reaches_the_queue(window):
     window.agent.req_edit.setText("shorter")
     window.agent.send_request()
     assert [r["text"] for r in api.pending_requests(Project.load(window.p.path))] == ["shorter"]
+
+
+def test_trim_range_slider_commits_and_locks(window):
+    window.p.set_derived("analysis.clip", {"duration": 59.0})
+    window.edit.trim.setRange(0.0, 59.0)
+    window.edit.trim.setValue((12.34, 40.0))
+    window.edit.commit_trim()
+    saved = Project.load(window.p.path)
+    assert (saved.get("trim.start"), saved.get("trim.end")) == (12.3, 40.0) and saved.is_locked("trim")
+
+
+def test_trim_full_range_is_stored_as_none(window):
+    window.p.set_derived("analysis.clip", {"duration": 59.0})
+    window.edit.trim.setRange(0.0, 59.0)
+    window.edit.trim.setValue((0.0, 59.0))
+    window.edit.commit_trim()
+    assert Project.load(window.p.path).get("trim") == {"start": None, "end": None}
+
+
+def test_dragging_trim_previews_without_saving(window, tmp_path):
+    from pro_pog_maker.core.meta import ClipInfo, Event
+    beats = [round(0.5 + i * 60 / 128, 4) for i in range(120)]
+    window.p.set_derived("analysis.clip", ClipInfo(path="clip.mp4", duration=59.0, events=[Event("KILL", 40.0)]).to_dict())
+    window.p.set_derived("analysis.music", {"beats": beats, "drops": [{"time": beats[40], "score": 1.0}], "duration": 60.0})
+    window.commit()
+    saved_before = window.p.path.read_text(encoding="utf-8")
+    window.edit.trim.setValue((20.0, 45.0))
+    window.edit._preview_trim_now()
+    assert window.strip.tl is not None and window.strip.tl.segments
+    assert window.p.path.read_text(encoding="utf-8") == saved_before

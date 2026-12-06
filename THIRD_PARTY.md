@@ -49,6 +49,7 @@ PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` �
 |---|---|---|
 | Black Han Sans (`assets/fonts/BlackHanSans-Regular.ttf`) | SIL OFL 1.1 | 제목 폰트. `assets/fonts/OFL-BlackHanSans.txt` 동봉 |
 | PySide6 / Qt | LGPL-3.0 | 동적 링크, exe는 onedir 배포(사용자가 Qt DLL 교체 가능). 미사용 Qt 모듈(Quick/Qml/Pdf/WebEngine 등)은 빌드에서 제외 |
+| [superqt](https://github.com/pyapp-kit/superqt) (+ qtpy, MIT) | BSD-3-Clause | `QLabeledDoubleRangeSlider`(트림 시작/끝 두 손잡이 슬라이더), `superqt.utils.qthrottled`(드래그 중 타임라인 미리보기). pip 의존성(`ui` extra), 코드 복사 없음 — `ui/edit_panel.py` |
 | PyInstaller | GPL-2.0 + bootloader 예외 | 빌드 도구로만 사용, 결과 exe는 GPL 아님 |
 | librosa (ISC), numpy / scipy (BSD-3), soundfile (BSD-3), Pillow (HPND) | permissive | |
 | mcp (MIT), requests (Apache-2.0), google-api-python-client / google-auth-oauthlib (Apache-2.0), yt-dlp (Unlicense) | permissive | |

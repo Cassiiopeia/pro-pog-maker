@@ -1,15 +1,19 @@
 """Right-hand "편집" tab: music, composition, title/overlay controls and the action buttons."""
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QSlider, QComboBox, QLineEdit,
                                QCheckBox, QGroupBox)
+from superqt import QLabeledDoubleRangeSlider
+from superqt.utils import qthrottled
 
 from ..core import api
 from ..core.project import Project
+from ..core.timeline import PlanError
 from .theme import STYLE_LABELS
 from .widgets import LockedRow
 
@@ -90,16 +94,13 @@ class EditPanel(QWidget):
         lh.addWidget(self.len_s, 1)
         lh.addWidget(self.len_lbl)
         gv.addWidget(self._row("전체 길이", lrow, "length_sec"))
-        self.trim_a = QSlider(Qt.Horizontal)
-        self.trim_b = QSlider(Qt.Horizontal)
-        self.trim_lbl = QLabel("")
-        trow = QWidget()
-        th = QVBoxLayout(trow)
-        th.setContentsMargins(0, 0, 0, 0)
-        th.addWidget(self.trim_a)
-        th.addWidget(self.trim_b)
-        th.addWidget(self.trim_lbl)
-        gv.addWidget(self._row("원본 구간(시작/끝)", trow, "trim"))
+        # Two-handle start/end slider with editable second fields (superqt, BSD-3-Clause).
+        self.trim = QLabeledDoubleRangeSlider(Qt.Horizontal)
+        self.trim.setDecimals(1)
+        self.trim.setSingleStep(0.1)
+        self.trim.setRange(0.0, 60.0)
+        self.trim.setValue((0.0, 60.0))
+        gv.addWidget(self._row("원본 구간(시작/끝)", self.trim, "trim"))
         return g
 
     def _title_group(self) -> QGroupBox:
@@ -141,10 +142,10 @@ class EditPanel(QWidget):
         self.offset.sliderReleased.connect(lambda: self.win.set_h("sync.offset_ms", float(self.offset.value())))
         self.len_s.valueChanged.connect(lambda v_: self.len_lbl.setText(f"{v_}s"))
         self.len_s.sliderReleased.connect(lambda: self.win.set_h("length_sec", float(self.len_s.value())))
-        self.trim_a.sliderReleased.connect(self.commit_trim)
-        self.trim_b.sliderReleased.connect(self.commit_trim)
-        self.trim_a.valueChanged.connect(self._trim_label)
-        self.trim_b.valueChanged.connect(self._trim_label)
+        self.trim.sliderReleased.connect(self.commit_trim)
+        self.trim.editingFinished.connect(self.commit_trim)
+        self._preview_trim = qthrottled(self._preview_trim_now, timeout=80)
+        self.trim.valueChanged.connect(lambda _value: self._preview_trim())
         self.style_combo.activated.connect(lambda i: self.win.set_h("style", self.style_combo.itemData(i)))
         self.layout_combo.activated.connect(lambda i: self.win.set_h("layout", self.layout_combo.itemData(i)))
         self.intro_combo.activated.connect(lambda i: self.win.set_h("intro", self.intro_combo.itemData(i)))
@@ -167,7 +168,7 @@ class EditPanel(QWidget):
     def commit_trim(self):
         if not self.win.p or self.win._loading:
             return
-        a, b = self.trim_a.value() / 10, self.trim_b.value() / 10
+        a, b = (round(v, 1) for v in self.trim.value())
         dur = (self.win.p.get("analysis.clip") or {}).get("duration", 0)
         ch = {"trim.start": a if a > 0.05 else None, "trim.end": b if b < dur - 0.05 else None}
         self.win.p.set_many(ch, actor="human", summary=f"trim {a:.1f}–{b:.1f}s")
@@ -175,8 +176,18 @@ class EditPanel(QWidget):
         self.win._replan()
         self.win.commit()
 
-    def _trim_label(self):
-        self.trim_lbl.setText(f"{self.trim_a.value() / 10:.1f}s – {self.trim_b.value() / 10:.1f}s")
+    def _preview_trim_now(self):
+        """While a handle is dragged, redraw the timeline strip for that trim without saving anything."""
+        p = self.win.p
+        if not p or self.win._loading or not (p.get("analysis.clip") and p.get("analysis.music")):
+            return
+        draft = Project(p.path, copy.deepcopy(p.data))
+        start, end = self.trim.value()
+        draft.data["trim"] = {"start": start, "end": end}
+        try:
+            self.win.strip.set_timeline(api.plan(draft))
+        except PlanError as error:
+            self.win.statusBar().showMessage(f"이 구간으로는 플랜 불가: {error}", 2000)
 
     def refresh(self, p: Project):
         m = p.get("music.path")
@@ -190,11 +201,9 @@ class EditPanel(QWidget):
         self.len_s.setValue(int(float(p.get("length_sec", 30))))
         clip = p.get("analysis.clip") or {}
         dur = float(clip.get("duration", 60) or 60)
-        for s in (self.trim_a, self.trim_b):
-            s.setRange(0, int(dur * 10))
-        self.trim_a.setValue(int((p.get("trim.start") or 0) * 10))
-        self.trim_b.setValue(int((p.get("trim.end") or dur) * 10))
-        self._trim_label()
+        last = int(dur * 10) / 10            # whole tenths, like the trim values stored on commit
+        self.trim.setRange(0.0, last)
+        self.trim.setValue((float(p.get("trim.start") or 0.0), float(p.get("trim.end") or last)))
         ma = p.get("analysis.music")
         self.drop_combo.clear()
         if ma:

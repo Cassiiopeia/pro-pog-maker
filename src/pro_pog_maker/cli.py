@@ -47,6 +47,8 @@ def main(argv=None):
     s.add_argument("--project"); s.add_argument("--out"); s.add_argument("--preview", action="store_true")
     s.add_argument("--no-render", action="store_true")
 
+    s = sub.add_parser("recommend-clips", help="clips ranked by shorts-worthiness (score, reasons, style)")
+    s.add_argument("folder", nargs="?"); s.add_argument("--limit", type=int, default=10); s.add_argument("--game")
     s = sub.add_parser("scan", help="list clips in a folder (default: clips_dir, or the GG Moments folder)")
     s.add_argument("folder", nargs="?")
     s.add_argument("--game"); s.add_argument("--limit", type=int, default=30)
@@ -81,6 +83,11 @@ def main(argv=None):
     s.add_argument("--go", action="store_true", help="really upload (needs OAuth)")
     s.add_argument("--privacy", choices=["private", "unlisted", "public"]); s.add_argument("--publish-at")
     s.add_argument("--yes-public", action="store_true")
+    s = sub.add_parser("auth", help="connect a YouTube account (browser sign-in, no files to set up)")
+    s.add_argument("service", choices=["youtube"])
+    s.add_argument("--status", action="store_true", help="only show the connection state")
+    s.add_argument("--disconnect", action="store_true", help="revoke and forget the connected account")
+    s.add_argument("--no-browser", action="store_true", help="print the sign-in URL to stderr instead of opening a browser")
 
     s = sub.add_parser("recommend-music", help="trending track candidates")
     s.add_argument("--limit", type=int, default=10); s.add_argument("--region"); s.add_argument("--resolve", action="store_true")
@@ -127,6 +134,8 @@ def _run(a) -> int:
         if not a.no_render:
             out = api.render(p, preview=a.preview, out_path=a.out)
         _out({"project": str(proj), "render": out, "state": res["state"], "sync": api.sync_report(p)})
+    elif c == "recommend-clips":
+        _out(api.recommend_clips(a.folder, limit=a.limit, game=a.game))
     elif c == "scan":
         _out(api.scan_clips(a.folder, game=a.game, events_only=a.events_only, limit=a.limit, recursive=a.recursive))
     elif c == "probe":
@@ -175,6 +184,13 @@ def _run(a) -> int:
     elif c == "upload":
         _out(api.upload_short(_proj(a), privacy=a.privacy, publish_at=a.publish_at, confirm_public=a.yes_public,
                               dry_run=not a.go))
+    elif c == "auth":
+        if a.status:
+            _out(api.youtube_status())
+        elif a.disconnect:
+            _out(api.disconnect_youtube())
+        else:
+            _out(api.connect_youtube(open_browser=not a.no_browser))
     elif c == "recommend-music":
         _out(api.recommend_music(a.limit, a.region, resolve_urls=a.resolve, analyze_top=a.analyze_top))
     elif c == "search-music":

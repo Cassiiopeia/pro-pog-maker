@@ -7,7 +7,7 @@
 # - Release assets: PRO-POG-MAKER-win64-v<version>.zip and its .sha256. Notes: the CHANGELOG.md section of that version.
 # - YouTube upload: if the Actions secret YOUTUBE_OAUTH_CLIENT_JSON is set, it is written into the package as
 #   assets/client_secret_bundled.json so the exe can sign in without the user creating an OAuth client.
-#   Without the secret the build still succeeds; the app then asks the user for their own client file.
+#   Without the secret the build still succeeds; the app then shows "YouTube 연결 준비 안 됨".
 # Re-running for the same version replaces the release assets (--clobber), never the tag.
 # Pull requests to develop that touch the build only build and upload the zip as a workflow artifact (no release),
 # and so does a manual run with dry_run=true.
@@ -84,7 +84,7 @@ jobs:
           YOUTUBE_OAUTH_CLIENT_JSON: ${{ secrets.YOUTUBE_OAUTH_CLIENT_JSON }}
         run: |
           if [ -z "$YOUTUBE_OAUTH_CLIENT_JSON" ]; then
-            echo "::notice::YOUTUBE_OAUTH_CLIENT_JSON is not set: the exe asks users for their own OAuth client file to upload."
+            echo "::notice::YOUTUBE_OAUTH_CLIENT_JSON is not set: the exe shows \"YouTube 연결 준비 안 됨\" (see scripts/setup_youtube_oauth.md)."
             exit 0
           fi
           printf '%s' "$YOUTUBE_OAUTH_CLIENT_JSON" > src/pro_pog_maker/assets/client_secret_bundled.json

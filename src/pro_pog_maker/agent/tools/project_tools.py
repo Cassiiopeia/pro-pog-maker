@@ -20,6 +20,15 @@ def register_project_tools(mcp: MCPServer) -> None:
         return api.scan_clips(folder, game=game or None, events_only=events_only, limit=limit)
 
     @tool
+    def recommend_clips(folder: str = "", limit: int = 10, game: str = "") -> list[dict]:
+        """Clips ranked by how well they fit a short (score 0..100: multikill, death -> kill reversal, low-health
+        kill), with reasons and the recommended style. folder empty: the configured or GG Moments folder."""
+        if folder:
+            validate_directory(folder)
+        validate_range(limit, 1, 100, "limit")
+        return api.recommend_clips(folder or None, limit=limit, game=game or None)
+
+    @tool
     def create_project(project: str, clip: str, music: str = "", style: str = "") -> dict:
         """Create a project file for one clip (music optional). Returns the compact state."""
         validate_file_path(clip)

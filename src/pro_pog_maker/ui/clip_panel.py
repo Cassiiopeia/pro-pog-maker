@@ -14,7 +14,9 @@ from ..core.meta import ClipInfo
 from .icons import icon
 from .theme import COLORS
 from .widgets import BusyBanner, EmptyState, Worker
+from .youtube_connect_widget import YouTubeConnectWidget
 
+NEWEST_CLIPS_SHOWN = 80
 NO_CLIPS_FOLDER_HINT = "클립 폴더를 찾지 못했습니다. '폴더 열기'로 GG 클립 폴더를 고르거나 창에 끌어다 놓으세요"
 
 if TYPE_CHECKING:
@@ -49,9 +51,17 @@ class ClipPanel(QWidget):
         self.project_list.setMaximumHeight(170)
         self.project_list.itemDoubleClicked.connect(lambda it: win.open_project(it.data(Qt.UserRole)))
         lv.addWidget(self.project_list)
+        filter_row = QHBoxLayout()
         self.only_events = QCheckBox("킬 이벤트 있는 클립만")
         self.only_events.setChecked(True)
-        lv.addWidget(self.only_events)
+        filter_row.addWidget(self.only_events)
+        self.sort_by_score = QCheckBox("쇼츠감 높은 순")
+        self.sort_by_score.setChecked(True)
+        self.sort_by_score.setToolTip("멀티킬·위기→반전·저체력 킬 점수(0~100) 순. 끄면 최신순")
+        self.sort_by_score.toggled.connect(lambda _on: self._show_clips())
+        filter_row.addWidget(self.sort_by_score)
+        lv.addLayout(filter_row)
+        self.clips: list[ClipInfo] = []
         self.clip_list = QListWidget()
         self.clip_list.itemDoubleClicked.connect(lambda it: win.new_from_clip(it.data(Qt.UserRole)))
         self.empty = EmptyState("inbox", "클립이 없어요", NO_CLIPS_FOLDER_HINT)
@@ -65,6 +75,8 @@ class ClipPanel(QWidget):
         nb.setObjectName("primary")
         nb.clicked.connect(lambda: self.clip_list.currentItem() and win.new_from_clip(self.clip_list.currentItem().data(Qt.UserRole)))
         lv.addWidget(nb)
+        self.youtube = YouTubeConnectWidget()
+        lv.addWidget(self.youtube)
 
     def refresh_projects(self, current_path: str):
         """current_path: the project open in the window ('' when none), marked with the play icon."""
@@ -84,13 +96,16 @@ class ClipPanel(QWidget):
         self.clip_list.clear()
         self.busy.start("클립을 찾는 중")
         events_only = self.only_events.isChecked()
-        w = Worker(lambda prog: api.find_clips(folder, events_only=events_only, limit=80))
+        # ranking needs every clip with events, not only the newest
+        limit = None if events_only else NEWEST_CLIPS_SHOWN
+        w = Worker(lambda prog: api.find_clips(folder, events_only=events_only, limit=limit))
         w.done.connect(self._scan_done)
         self.win.workers.append(w)
         w.start()
 
     def _scan_done(self, res, err):
         self.busy.stop()
+        self.clips = []
         self.clip_list.clear()
         if err:
             self.empty.title.setText("폴더를 읽지 못했어요")
@@ -103,8 +118,19 @@ class ClipPanel(QWidget):
             self.win.statusBar().showMessage("0개 클립")
             return
         self.stack.setCurrentWidget(self.clip_list)
-        for c in res:
-            it = QListWidgetItem(clip_list_label(c))
-            it.setData(Qt.UserRole, c.path)
-            self.clip_list.addItem(it)
+        self.clips = res
+        self._show_clips()
         self.win.statusBar().showMessage(f"{len(res)}개 클립")
+
+    def _show_clips(self):
+        self.clip_list.clear()
+        if self.sort_by_score.isChecked():
+            shown = [(c, f"{score['score']:>3}  {clip_list_label(c)}", " · ".join(score["reasons"]))
+                     for c, score in api.rank_clips(self.clips)]
+        else:
+            shown = [(c, clip_list_label(c), "") for c in self.clips]
+        for c, label, tooltip in shown[:NEWEST_CLIPS_SHOWN]:
+            it = QListWidgetItem(label)
+            it.setData(Qt.UserRole, c.path)
+            it.setToolTip(tooltip or c.path)
+            self.clip_list.addItem(it)

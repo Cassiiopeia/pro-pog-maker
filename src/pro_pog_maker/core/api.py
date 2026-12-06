@@ -336,6 +336,15 @@ def upload_short(p: Project, privacy: str | None = None, publish_at: str | None 
     return upload(p, privacy=privacy, publish_at=publish_at, confirm_public=confirm_public, dry_run=dry_run)
 
 
+def doctor() -> dict:
+    """Which ffmpeg/ffprobe and video encoder a render would use, and where the config lives."""
+    from ..config import config_dir, find_tool
+    from ..render.ffmpeg_render import pick_encoder
+    ffmpeg = find_tool("ffmpeg")
+    return {"ffmpeg": ffmpeg, "ffprobe": find_tool("ffprobe"), "encoder": pick_encoder(ffmpeg),
+            "config_dir": str(config_dir())}
+
+
 # ---------- views ----------
 def summary(p: Project) -> dict:
     """Compact state for agents (the full document is `p.data`)."""

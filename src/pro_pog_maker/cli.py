@@ -170,10 +170,7 @@ def _run(a) -> int:
         from .ui.app import main as ui_main
         return ui_main([a.project] if a.project else [])
     elif c == "doctor":
-        from .config import find_tool, config_dir
-        from .render.ffmpeg_render import pick_encoder
-        ff = find_tool("ffmpeg")
-        _out({"ffmpeg": ff, "ffprobe": find_tool("ffprobe"), "encoder": pick_encoder(ff), "config_dir": str(config_dir())})
+        _out(api.doctor())
     elif c == "mcp":
         from .agent.mcp_server import main as mcp_main
         mcp_main()

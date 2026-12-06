@@ -13,7 +13,7 @@ from pro_pog_maker.core.project import Project
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "pro_pog_maker"
 ENTRY_POINTS = [PACKAGE / "cli.py", PACKAGE / "agent" / "mcp_server.py"]
 # Lazy imports that start another entry point are allowed; logic modules are not.
-ALLOWED_INTERNAL = {"core", "core.api", "ui.app", "agent.mcp_server"}
+ALLOWED_INTERNAL = {"core", "core.api", "ui.app", "agent.mcp_server", "__version__"}
 
 
 @pytest.mark.parametrize("path", ENTRY_POINTS, ids=lambda p: p.name)

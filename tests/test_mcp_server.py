@@ -6,7 +6,7 @@ from mcp_client import call_tool, list_tool_names  # noqa: E402
 
 from pro_pog_maker.core import api  # noqa: E402
 
-TOOLS = ["analyze_clip", "analyze_music", "apply_metadata", "ask_user", "auto_edit", "complete_request",
+TOOLS = ["analyze_clip", "analyze_music", "analyze_track", "apply_metadata", "ask_user", "auto_edit", "complete_request",
          "create_project", "fetch_music", "get_answers", "get_history", "get_pending_requests", "get_project",
          "get_timeline", "list_ui_projects", "lock", "metadata_prompt", "open_in_ui", "pick_title", "recommend_music",
          "render", "resync", "scan_clips", "search_music", "set_fields", "suggest", "suggest_titles", "undo",

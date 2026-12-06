@@ -4,14 +4,15 @@ from __future__ import annotations
 import traceback
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt, QThread, Signal, QRectF
-from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QImage
+from PySide6.QtCore import Qt, QThread, QTimer, Signal, QRectF
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QImage, QTransform
 from PySide6.QtMultimedia import QVideoSink
-from PySide6.QtWidgets import QWidget, QHBoxLayout, QLabel, QToolButton
+from PySide6.QtWidgets import QWidget, QFrame, QHBoxLayout, QVBoxLayout, QLabel, QToolButton
 
 from ..core.project import Project
 from ..core.timeline import Timeline
-from .theme import SEG_COLORS
+from .icons import icon, pixmap
+from .theme import COLORS, SEG_COLORS, SPACING, TIMELINE_ROLES
 
 if TYPE_CHECKING:
     from .app import MainWindow
@@ -38,7 +39,7 @@ class VideoView(QLabel):
     def __init__(self):
         super().__init__()
         self.setAlignment(Qt.AlignCenter)
-        self.setStyleSheet("background:#000;")
+        self.setObjectName("video")
         self._img: QImage | None = None
         self.sink = QVideoSink(self)
         self.sink.videoFrameChanged.connect(self._frame)
@@ -70,32 +71,34 @@ class TimelineStrip(QWidget):
 
     def paintEvent(self, _e):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor("#1d2027"))
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(COLORS["background"]))
+        p.drawRoundedRect(QRectF(self.rect()), 8, 8)
         if not self.tl or self.tl.total <= 0:
-            p.setPen(QColor("#667"))
-            p.drawText(self.rect(), Qt.AlignCenter, "타임라인 (음악 선택 후 자동 만들기)")
+            p.setPen(QColor(COLORS["text_muted"]))
+            p.drawText(self.rect(), Qt.AlignCenter, "음악을 고르면 타임라인이 여기에 그려집니다")
             return
         W, H = self.width() - 8, self.height()
         sc = W / self.tl.total
         for s in self.tl.segments:
             r = QRectF(4 + s.out_start * sc, 8, max(s.out_dur * sc - 1, 1), H - 28)
-            p.fillRect(r, QColor(SEG_COLORS.get(s.label, "#556")))
+            p.fillRect(r, QColor(SEG_COLORS.get(s.label, COLORS["line_strong"])))
         p.setPen(QPen(QColor(255, 255, 255, 70), 1))
         for b in self.tl.beats_out:
             x = 4 + b * sc
             p.drawLine(int(x), H - 18, int(x), H - 10)
         x = 4 + self.tl.drop_out * sc
-        p.setPen(QPen(QColor("#ff4060"), 2))
+        p.setPen(QPen(QColor(COLORS["text"]), 2))
         p.drawLine(int(x), 2, int(x), H - 14)
-        p.setPen(QColor("#ff8090"))
-        p.drawText(int(x) + 4, H - 2, f"DROP/킬 {self.tl.drop_out:.2f}s")
-        p.setPen(QColor("#99a"))
+        p.drawText(int(x) + 4, H - 2, f"드랍·킬 {self.tl.drop_out:.2f}s")
+        p.setPen(QColor(COLORS["text_muted"]))
         p.drawText(4, H - 2, "0s")
         p.drawText(W - 40, H - 2, f"{self.tl.total:.1f}s")
 
 
 class LockedRow(QWidget):
-    """control + lock toggle (🔒 = human value preserved on agent resync)."""
+    """control + lock toggle (locked = a human value that agent resync keeps)."""
     def __init__(self, label: str, control: QWidget, path: str, win: "MainWindow"):
         super().__init__()
         self.path, self.win = path, win
@@ -105,10 +108,8 @@ class LockedRow(QWidget):
         self.label.setMinimumWidth(78)
         self.lock = QToolButton()
         self.lock.setCheckable(True)
-        self.lock.setText("🔓")
-        self.lock.setToolTip("잠금: 사람이 정한 값 — 에이전트 resync가 덮어쓰지 않음")
+        self._show_lock(False)
         self.lock.toggled.connect(self._toggled)
-        self.lock.setStyleSheet('color:#445;')
         h.addWidget(self.label)
         h.addWidget(control, 1)
         h.addWidget(self.lock)
@@ -124,5 +125,91 @@ class LockedRow(QWidget):
         self.lock.blockSignals(True)
         self.lock.setChecked(on)
         self.lock.blockSignals(False)
-        self.lock.setText("🔒" if on else "🔓")
-        self.lock.setStyleSheet("" if on else "color:#445;")
+        self._show_lock(on)
+
+    def _show_lock(self, is_locked: bool):
+        self.lock.setIcon(icon("lock", COLORS["lock"]) if is_locked else icon("lock-open", COLORS["text_disabled"]))
+        self.lock.setToolTip("잠김: 사람이 정한 값이라 에이전트가 다시 맞춰도 바꾸지 않음" if is_locked
+                             else "잠금: 이 값을 사람이 정한 값으로 고정")
+
+
+def card(content: QWidget) -> QFrame:
+    """Wrap a panel in the rounded surface card of the design system."""
+    frame = QFrame()
+    frame.setObjectName("card")
+    layout = QVBoxLayout(frame)
+    layout.setContentsMargins(SPACING["md"], SPACING["md"], SPACING["md"], SPACING["md"])
+    layout.addWidget(content)
+    return frame
+
+
+class EmptyState(QFrame):
+    """Icon, title and one line of help, shown where a list or preview has nothing yet."""
+    def __init__(self, icon_name: str, title: str, text: str):
+        super().__init__()
+        self.setObjectName("emptyState")
+        layout = QVBoxLayout(self)
+        layout.setAlignment(Qt.AlignCenter)
+        picture = QLabel()
+        picture.setPixmap(pixmap(icon_name, COLORS["text_muted"], 28))
+        picture.setAlignment(Qt.AlignCenter)
+        self.title = QLabel(title)
+        self.title.setObjectName("emptyTitle")
+        self.title.setAlignment(Qt.AlignCenter)
+        self.text = QLabel(text)
+        self.text.setObjectName("muted")
+        self.text.setAlignment(Qt.AlignCenter)
+        self.text.setWordWrap(True)
+        for widget in (picture, self.title, self.text):
+            layout.addWidget(widget)
+
+
+class BusyBanner(QFrame):
+    """Loading line with a turning loader icon; hidden when nothing runs."""
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("busy")
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(SPACING["sm"], SPACING["sm"], SPACING["sm"], SPACING["sm"])
+        self.spinner = QLabel()
+        self.text = QLabel("")
+        layout.addWidget(self.spinner)
+        layout.addWidget(self.text, 1)
+        self._angle = 0
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._turn)
+        self.hide()
+
+    def start(self, text: str):
+        self.text.setText(text)
+        self._turn()
+        self._timer.start(80)
+        self.show()
+
+    def stop(self):
+        self._timer.stop()
+        self.hide()
+
+    def _turn(self):
+        self._angle = (self._angle + 30) % 360
+        base = pixmap("loader-circle", COLORS["accent"], 16)
+        turned = base.transformed(QTransform().rotate(self._angle), Qt.SmoothTransformation)
+        self.spinner.setPixmap(turned)
+
+
+class TimelineLegend(QWidget):
+    def __init__(self):
+        super().__init__()
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(SPACING["md"])
+        for name, color in TIMELINE_ROLES.values():
+            swatch = QPixmap(10, 10)
+            swatch.fill(QColor(color))
+            dot = QLabel()
+            dot.setPixmap(swatch)
+            text = QLabel(name)
+            text.setObjectName("muted")
+            layout.addWidget(dot)
+            layout.addWidget(text)
+        layout.addStretch(1)

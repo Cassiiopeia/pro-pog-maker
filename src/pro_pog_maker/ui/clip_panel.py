@@ -4,11 +4,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem, QCheckBox
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem,
+                               QCheckBox, QStackedWidget)
 
 from ..core import api
 from ..core.meta import ClipInfo
-from .widgets import Worker
+from .icons import icon
+from .theme import COLORS
+from .widgets import BusyBanner, EmptyState, Worker
 
 if TYPE_CHECKING:
     from .app import MainWindow
@@ -26,9 +29,11 @@ class ClipPanel(QWidget):
         self.win = win
         lv = QVBoxLayout(self)
         row = QHBoxLayout()
-        b = QPushButton("폴더 열기…")
+        b = QPushButton(icon("folder-open"), "폴더 열기")
+        b.setObjectName("secondary")
         b.clicked.connect(win.pick_folder)
-        b2 = QPushButton("프로젝트 열기…")
+        b2 = QPushButton(icon("file-json"), "프로젝트 열기")
+        b2.setObjectName("secondary")
         b2.clicked.connect(win.pick_project)
         row.addWidget(b)
         row.addWidget(b2)
@@ -38,18 +43,21 @@ class ClipPanel(QWidget):
         lv.addWidget(self.only_events)
         self.clip_list = QListWidget()
         self.clip_list.itemDoubleClicked.connect(lambda it: win.new_from_clip(it.data(Qt.UserRole)))
-        lv.addWidget(self.clip_list, 1)
-        nb = QPushButton("이 클립으로 쇼츠 만들기")
+        self.empty = EmptyState("inbox", "클립이 없어요", "GG 클립 폴더를 고르거나 파일·폴더를 창에 끌어다 놓으세요")
+        self.stack = QStackedWidget()
+        self.stack.addWidget(self.empty)
+        self.stack.addWidget(self.clip_list)
+        lv.addWidget(self.stack, 1)
+        self.busy = BusyBanner()
+        lv.addWidget(self.busy)
+        nb = QPushButton(icon("film", COLORS["on_accent"]), "이 클립으로 쇼츠 만들기")
         nb.setObjectName("primary")
         nb.clicked.connect(lambda: self.clip_list.currentItem() and win.new_from_clip(self.clip_list.currentItem().data(Qt.UserRole)))
         lv.addWidget(nb)
-        hint = QLabel("파일/폴더를 창에 끌어다 놓아도 됩니다")
-        hint.setStyleSheet("color:#778;")
-        lv.addWidget(hint)
 
     def scan(self, folder: str):
         self.clip_list.clear()
-        self.clip_list.addItem("스캔 중…")
+        self.busy.start("클립을 찾는 중")
         events_only = self.only_events.isChecked()
         w = Worker(lambda prog: api.find_clips(folder, events_only=events_only, limit=80))
         w.done.connect(self._scan_done)
@@ -57,10 +65,19 @@ class ClipPanel(QWidget):
         w.start()
 
     def _scan_done(self, res, err):
+        self.busy.stop()
         self.clip_list.clear()
         if err:
-            self.clip_list.addItem(f"스캔 실패: {err}")
+            self.empty.title.setText("폴더를 읽지 못했어요")
+            self.empty.text.setText(str(err))
+            self.stack.setCurrentWidget(self.empty)
             return
+        if not res:
+            self.empty.title.setText("이 폴더에 클립이 없어요")
+            self.stack.setCurrentWidget(self.empty)
+            self.win.statusBar().showMessage("0개 클립")
+            return
+        self.stack.setCurrentWidget(self.clip_list)
         for c in res:
             it = QListWidgetItem(clip_list_label(c))
             it.setData(Qt.UserRole, c.path)

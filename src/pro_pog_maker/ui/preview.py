@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QSlider, QLabel, QStyle
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QSlider, QLabel
 
+from .icons import icon
 from .widgets import VideoView
 
 
@@ -30,12 +31,12 @@ class PreviewPlayer(QWidget):
         self.player.setAudioOutput(self.audio)
         self.player.setVideoSink(self.video.sink)
 
-        style = self.style()
-        self.play_btn = QPushButton(style.standardIcon(QStyle.SP_MediaPlay), "")
-        self.pause_btn = QPushButton(style.standardIcon(QStyle.SP_MediaPause), "")
-        self.stop_btn = QPushButton(style.standardIcon(QStyle.SP_MediaStop), "")
+        self.play_btn = QPushButton(icon("play"), "")
+        self.pause_btn = QPushButton(icon("pause"), "")
+        self.stop_btn = QPushButton(icon("square"), "")
         for button, tip in ((self.play_btn, "재생"), (self.pause_btn, "일시정지"), (self.stop_btn, "정지")):
             button.setToolTip(tip)
+            button.setObjectName("icon")
         self.play_btn.clicked.connect(self.player.play)
         self.pause_btn.clicked.connect(self.player.pause)
         self.stop_btn.clicked.connect(self.ensure_stopped)

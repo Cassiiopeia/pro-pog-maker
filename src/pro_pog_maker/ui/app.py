@@ -17,15 +17,16 @@ from ..media import AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, file_dialog_filter
 from .agent_panel import AgentPanel
 from .clip_panel import ClipPanel
 from .edit_panel import EditPanel
-from .theme import APP_NAME, apply_theme
+from .icons import icon
+from .theme import APP_NAME, SPACING, apply_theme
 from .preview import PreviewPlayer
-from .widgets import TimelineStrip, Worker
+from .widgets import BusyBanner, TimelineLegend, TimelineStrip, Worker, card
 
 
 class MainWindow(QMainWindow):
     def __init__(self, project_path: str | None = None):
         super().__init__()
-        self.setWindowTitle(f"{APP_NAME} — 게임 클립 → 드랍싱크 쇼츠")
+        self.setWindowTitle(f"{APP_NAME} · 게임 클립을 드랍싱크 쇼츠로")
         self.resize(1360, 820)
         self.setAcceptDrops(True)
         self.p: Project | None = None
@@ -49,21 +50,24 @@ class MainWindow(QMainWindow):
         self.theme = apply_theme(QApplication.instance())
         split = QSplitter(self)
         self.setCentralWidget(split)
+        split.setHandleWidth(SPACING["md"])
+        split.setContentsMargins(SPACING["md"], SPACING["md"], SPACING["md"], SPACING["md"])
         self.clips = ClipPanel(self)
-        split.addWidget(self.clips)
-        split.addWidget(self._preview_column())
+        split.addWidget(card(self.clips))
+        split.addWidget(card(self._preview_column()))
         self.edit = EditPanel(self)
         self.agent = AgentPanel(self)
         tabs = QTabWidget()
-        tabs.addTab(self.edit, "편집")
-        tabs.addTab(self.agent, "에이전트")
+        tabs.addTab(self.edit, icon("sliders-horizontal"), "편집")
+        tabs.addTab(self.agent, icon("bot"), "에이전트")
         self.tabs = tabs
-        split.addWidget(tabs)
+        split.addWidget(card(tabs))
         split.setSizes([330, 470, 560])
 
     def _preview_column(self) -> QWidget:
         center = QWidget()
         cv = QVBoxLayout(center)
+        cv.setContentsMargins(0, 0, 0, 0)
         self.preview = PreviewPlayer()
         self.preview.status_message.connect(lambda text: self.statusBar().showMessage(text, 5000))
         self.video, self.player = self.preview.video, self.preview.player
@@ -73,8 +77,11 @@ class MainWindow(QMainWindow):
         self.prog.setValue(0)
         self.prog.setFormat("렌더 %p%")
         cv.addWidget(self.prog)
+        self.busy = BusyBanner()
+        cv.addWidget(self.busy)
         self.strip = TimelineStrip()
         cv.addWidget(self.strip)
+        cv.addWidget(TimelineLegend())
         return center
 
     # ---------------- project IO ----------------
@@ -111,7 +118,7 @@ class MainWindow(QMainWindow):
                 return
             self._mtime = m
             self.refresh()
-            self.statusBar().showMessage("프로젝트 파일 변경 감지 → 화면 갱신 (에이전트/CLI 수정)", 4000)
+            self.statusBar().showMessage("에이전트나 CLI가 프로젝트를 바꿔서 화면을 새로 그렸습니다", 4000)
 
     def set_h(self, path: str, value):
         if not self.p or self._loading:
@@ -192,10 +199,11 @@ class MainWindow(QMainWindow):
             self.commit()
             self.run_auto()
 
-    def _run_bg(self, fn, on_done):
+    def _run_bg(self, fn, on_done, busy_text: str = "작업 중"):
         if self._busy:
             return
         self._busy = True
+        self.busy.start(busy_text)
         for b in self.edit.action_buttons:
             b.setEnabled(False)
         w = Worker(fn)
@@ -203,6 +211,7 @@ class MainWindow(QMainWindow):
 
         def fin(res, err):
             self._busy = False
+            self.busy.stop()
             for b in self.edit.action_buttons:
                 b.setEnabled(True)
             self.prog.setValue(100 if not err else 0)
@@ -221,8 +230,8 @@ class MainWindow(QMainWindow):
         if not self.p.get("music.path"):
             self.pick_music()
             return
-        self.statusBar().showMessage("자동 편집 중… (음악 분석 → 드랍 싱크)")
-        self._run_bg(lambda prog: api.auto_edit(self.p), lambda _r: (self.commit(), self.run_render(True)))
+        self._run_bg(lambda prog: api.auto_edit(self.p), lambda _r: (self.commit(), self.run_render(True)),
+                     "자동 편집 중: 음악을 분석하고 킬을 드랍에 맞추고 있어요")
 
     def run_render(self, preview: bool):
         if not self.p:
@@ -230,7 +239,6 @@ class MainWindow(QMainWindow):
         if not self.p.get("music.path"):
             self.pick_music()
             return
-        self.statusBar().showMessage("렌더 중…")
 
         def done(out):
             self.commit()
@@ -238,7 +246,8 @@ class MainWindow(QMainWindow):
             if not preview:
                 QMessageBox.information(self, APP_NAME, f"렌더 완료\n{out}")
             self.player.play()
-        self._run_bg(lambda prog: api.render(self.p, preview=preview, progress=prog), done)
+        self._run_bg(lambda prog: api.render(self.p, preview=preview, progress=prog), done,
+                     "미리보기를 만드는 중" if preview else "최종 영상(1080×1920)을 렌더하는 중")
 
     # ---------------- drag & drop ----------------
     def dragEnterEvent(self, e):

@@ -14,7 +14,8 @@ from superqt.utils import qthrottled
 from ..core import api
 from ..core.project import Project
 from ..core.timeline import PlanError
-from .theme import STYLE_LABELS
+from .theme import COLORS, STYLE_LABELS
+from .icons import icon
 from .widgets import LockedRow
 
 if TYPE_CHECKING:
@@ -45,7 +46,8 @@ class EditPanel(QWidget):
         mrow = QHBoxLayout()
         self.music_lbl = QLabel("(없음)")
         self.music_lbl.setWordWrap(True)
-        mb = QPushButton("음악 선택…")
+        mb = QPushButton(icon("music"), "음악 선택")
+        mb.setObjectName("secondary")
         mb.clicked.connect(self.win.pick_music)
         mrow.addWidget(self.music_lbl, 1)
         mrow.addWidget(mb)
@@ -63,7 +65,7 @@ class EditPanel(QWidget):
         oh.setContentsMargins(0, 0, 0, 0)
         oh.addWidget(self.offset, 1)
         oh.addWidget(self.offset_lbl)
-        gv.addWidget(self._row("킬↔드랍 미세조정", orow, "sync.offset_ms"))
+        gv.addWidget(self._row("킬·드랍 미세조정", orow, "sync.offset_ms"))
         return g
 
     def _composition_group(self) -> QGroupBox:
@@ -71,7 +73,7 @@ class EditPanel(QWidget):
         gv = QVBoxLayout(g)
         self.reco_lbl = QLabel("")
         self.reco_lbl.setWordWrap(True)
-        self.reco_lbl.setStyleSheet("color:#9ab;")
+        self.reco_lbl.setObjectName("muted")
         gv.addWidget(self.reco_lbl)
         self.style_combo = QComboBox()
         for k, t in STYLE_LABELS.items():
@@ -124,12 +126,14 @@ class EditPanel(QWidget):
 
     def _action_row(self) -> QHBoxLayout:
         br = QHBoxLayout()
-        self.auto_btn = QPushButton("자동 만들기")
+        self.auto_btn = QPushButton(icon("sparkles", COLORS["on_accent"]), "자동 만들기")
         self.auto_btn.setObjectName("primary")
         self.auto_btn.clicked.connect(self.win.run_auto)
-        self.prev_btn = QPushButton("미리보기 갱신")
+        self.prev_btn = QPushButton(icon("refresh-cw"), "미리보기 갱신")
+        self.prev_btn.setObjectName("secondary")
         self.prev_btn.clicked.connect(lambda: self.win.run_render(True))
-        self.render_btn = QPushButton("최종 렌더 (1080×1920)")
+        self.render_btn = QPushButton(icon("film"), "최종 렌더 1080×1920")
+        self.render_btn.setObjectName("secondary")
         self.render_btn.clicked.connect(lambda: self.win.run_render(False))
         for b in (self.auto_btn, self.prev_btn, self.render_btn):
             br.addWidget(b)
@@ -213,7 +217,7 @@ class EditPanel(QWidget):
             self.drop_combo.setCurrentIndex(min(int(p.get("sync.drop_index", 0)), max(self.drop_combo.count() - 1, 0)))
         reco = p.get("analysis.style_reco")
         if reco:
-            self.reco_lbl.setText(f"추천: {reco['style']} {reco['name']} — {reco['reason']}\n권장 길이 25~38초 (채널 데이터상 조회 ↑)")
+            self.reco_lbl.setText(f"추천: {reco['style']} {reco['name']} — {reco['reason']}\n권장 길이 25~38초 (채널 데이터상 조회가 더 많음)")
         self.title_combo.clear()
         for c in p.get("title.candidates") or []:
             self.title_combo.addItem(f"{c['tag']} / {c['text']}")

@@ -1,44 +1,119 @@
-"""Look of the UI: app name, labels, timeline colours and the dark theme."""
+"""Design system of the UI: tokens (colour, spacing, radius, type), timeline colours and the dark theme.
+
+Every colour, spacing and radius the UI uses comes from here; widgets refer to tokens or object names
+(`#card`, `#primary`, `#muted`, ...) instead of writing their own style.
+"""
 from __future__ import annotations
 
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
 from PySide6.QtWidgets import QApplication
 
+from ..config import resource_dir
 
 APP_NAME = "PRO-POG-MAKER"
 STYLE_LABELS = {"A": "A · 드랍싱크", "B": "B · 위기→반전", "C": "C · 스피드램프 POG"}
-SEG_COLORS = {"hook": "#e0a030", "hook-crisis": "#c04040", "hook-pog": "#e0a030", "rewind": "#7a7a9a",
-              "build": "#3a7ac0", "crisis-slowmo": "#a03030", "beat": "#3a9ac0", "slowmo": "#c06a30",
-              "drop-freeze": "#f0f0f0", "drop-slowmo": "#e08a30", "tail": "#3ab07a", "replay": "#8a5ac0"}
 
-# Fallback look when pyqtdarktheme is not installed (and the look before it was adopted).
-QSS = """
-QWidget { background:#15171c; color:#e6e8ee; font-size:13px; }
-QGroupBox { border:1px solid #2c303a; border-radius:6px; margin-top:10px; padding-top:8px; }
-QGroupBox::title { subcontrol-origin: margin; left:8px; color:#8fa3c8; }
-QPushButton { background:#2a3040; border:1px solid #3a4258; border-radius:5px; padding:6px 10px; }
-QPushButton:hover { background:#36405a; } QPushButton:disabled { color:#666; }
-QPushButton#primary { background:#2f6fe0; border-color:#4a86f0; font-weight:bold; }
-QListWidget, QLineEdit, QComboBox, QPlainTextEdit { background:#1d2027; border:1px solid #2c303a; border-radius:4px; }
-QToolButton { background:transparent; border:none; } QToolButton:checked { color:#ffcc33; }
-QSlider::groove:horizontal { height:4px; background:#2c303a; } QSlider::handle:horizontal { width:14px; margin:-6px 0; background:#4a86f0; border-radius:7px; }
-QProgressBar { border:1px solid #2c303a; border-radius:4px; text-align:center; } QProgressBar::chunk { background:#2f6fe0; }
-QSlider { background:transparent; }  /* the QWidget fill would repaint over the trim slider's second handle */
-QDoubleRangeSlider { qproperty-barColor:#4a86f0; }
-"""
+COLORS = {
+    "background": "#0f1115",
+    "surface": "#171a21",
+    "surface_hover": "#1f2430",
+    "line": "#232733",
+    "line_strong": "#2e3443",
+    "text": "#e8eaf0",
+    "text_secondary": "#c3c8d4",
+    "text_muted": "#8b93a7",
+    "text_disabled": "#555c6e",
+    "accent": "#3b82f6",
+    "accent_hover": "#5b97f8",
+    "on_accent": "#ffffff",
+    "lock": "#f5b941",
+    "danger": "#f43f5e",
+    "video": "#000000",
+}
+SPACING = {"xs": 4, "sm": 8, "md": 12, "lg": 16}
+RADIUS = {"control": 8, "card": 12}
+FONT_FAMILY = "Pretendard"
+FONT_FILES = ("Pretendard-Regular.otf", "Pretendard-SemiBold.otf")   # SIL OFL 1.1, assets/fonts/OFL-Pretendard.txt
+FONT_POINT_SIZE = 10
 
-PRIMARY_COLOR = "#4a86f0"
-# App-specific rules on top of pyqtdarktheme: the main call-to-action button, the lock toggles, the trim range bar.
-APP_QSS = """
-QPushButton#primary { background:#2f6fe0; border-color:#4a86f0; color:#ffffff; font-weight:bold; }
-QToolButton { background:transparent; border:none; } QToolButton:checked { color:#ffcc33; }
-QSlider { background:transparent; }
-QDoubleRangeSlider { qproperty-barColor:#4a86f0; }
-"""
+# Timeline: one colour per role, so the strip reads as intro -> build-up -> drop -> after the drop.
+TIMELINE_ROLES = {
+    "intro": ("훅", "#f59e0b"),
+    "build": ("빌드업", "#3b82f6"),
+    "drop": ("드랍·킬", "#f43f5e"),
+    "tail": ("테일", "#10b981"),
+    "replay": ("리플레이", "#8b5cf6"),
+}
+SEGMENT_ROLE = {
+    "hook": "intro", "hook-crisis": "intro", "hook-pog": "intro", "rewind": "intro",
+    "build": "build", "beat": "build", "crisis-slowmo": "build", "slowmo": "build",
+    "drop-freeze": "drop", "drop-slowmo": "drop",
+    "tail": "tail", "replay": "replay",
+}
+SEG_COLORS = {label: TIMELINE_ROLES[role][1] for label, role in SEGMENT_ROLE.items()}
+
+
+def _qss(template: str) -> str:
+    values = {**COLORS, **{f"sp_{k}": v for k, v in SPACING.items()}, **{f"r_{k}": v for k, v in RADIUS.items()}}
+    return template.format(**values)
+
+
+# App rules on top of pyqtdarktheme: cards, button hierarchy, hover/focus, lock toggles, the trim range bar.
+APP_QSS = _qss("""
+QMainWindow, QSplitter {{ background:{background}; }}
+QFrame#card {{ background:{surface}; border:1px solid {line}; border-radius:{r_card}px; }}
+QFrame#card QLabel, QFrame#card QCheckBox {{ background:transparent; }}
+QPushButton {{ border-radius:{r_control}px; padding:6px 12px; }}
+QPushButton#primary {{ background:{accent}; border:1px solid {accent}; color:{on_accent}; font-weight:600; }}
+QPushButton#primary:hover {{ background:{accent_hover}; border-color:{accent_hover}; }}
+QPushButton#primary:disabled {{ background:{line_strong}; border-color:{line_strong}; color:{text_disabled}; }}
+QPushButton#secondary {{ background:transparent; border:1px solid {line_strong}; color:{text_secondary}; }}
+QPushButton#secondary:hover {{ background:{surface_hover}; }}
+QPushButton:focus {{ border:1px solid {accent_hover}; }}
+QPushButton#icon {{ padding:6px; background:transparent; border:1px solid {line_strong}; }}
+QPushButton#icon:hover {{ background:{surface_hover}; }}
+QToolButton {{ background:transparent; border:none; padding:2px; }}
+QToolButton:hover {{ background:{surface_hover}; border-radius:6px; }}
+QLabel#muted {{ color:{text_muted}; }}
+QLabel#section {{ color:{text_muted}; font-weight:600; }}
+QLabel#emptyTitle {{ color:{text_secondary}; font-weight:600; }}
+QFrame#emptyState {{ border:1px dashed {line_strong}; border-radius:{r_control}px; background:transparent; }}
+QFrame#busy {{ background:{surface_hover}; border-radius:{r_control}px; }}
+QLabel#video {{ background:{video}; border-radius:{r_control}px; }}
+QSlider {{ background:transparent; }}
+QDoubleRangeSlider {{ qproperty-barColor:{accent}; }}
+""")
+
+# Fallback look when pyqtdarktheme is not installed: the same tokens on Qt's Fusion style.
+QSS = _qss("""
+QWidget {{ background:{background}; color:{text}; }}
+QGroupBox {{ border:1px solid {line}; border-radius:{r_control}px; margin-top:10px; padding-top:8px; }}
+QGroupBox::title {{ subcontrol-origin: margin; left:8px; color:{text_muted}; }}
+QPushButton {{ background:{surface_hover}; border:1px solid {line_strong}; }}
+QPushButton:disabled {{ color:{text_disabled}; }}
+QListWidget, QLineEdit, QComboBox, QPlainTextEdit {{ background:{surface}; border:1px solid {line_strong}; border-radius:6px; }}
+QSlider::groove:horizontal {{ height:4px; background:{line_strong}; }}
+QSlider::handle:horizontal {{ width:14px; margin:-6px 0; background:{accent}; border-radius:7px; }}
+QProgressBar {{ border:1px solid {line}; border-radius:6px; text-align:center; }} QProgressBar::chunk {{ background:{accent}; }}
+""") + APP_QSS
+
+
+def load_fonts(app: QApplication) -> str | None:
+    """Register the bundled Pretendard font and make it the app font; returns the family name, or None."""
+    family = None
+    for name in FONT_FILES:
+        font_id = QFontDatabase.addApplicationFont(str(resource_dir() / "assets" / "fonts" / name))
+        if font_id >= 0 and not family:
+            families = QFontDatabase.applicationFontFamilies(font_id)
+            family = families[0] if families else None
+    if family:
+        app.setFont(QFont(family, FONT_POINT_SIZE))
+    return family
 
 
 def apply_theme(app: QApplication) -> str:
     """Dark theme for the whole app; returns which one was applied ("pyqtdarktheme" or "fallback")."""
+    load_fonts(app)
     try:
         import qdarktheme
     except ImportError:
@@ -46,15 +121,17 @@ def apply_theme(app: QApplication) -> str:
         app.setPalette(fallback_dark_palette())
         app.setStyleSheet(QSS)
         return "fallback"
-    qdarktheme.setup_theme("dark", custom_colors={"primary": PRIMARY_COLOR}, additional_qss=APP_QSS)
+    qdarktheme.setup_theme("dark", custom_colors={"primary": COLORS["accent"], "background": COLORS["background"]},
+                           additional_qss=APP_QSS)
     return "pyqtdarktheme"
 
 
 def fallback_dark_palette() -> QPalette:
     palette = QPalette()
-    for role, color in ((QPalette.Window, "#15171c"), (QPalette.Base, "#1d2027"), (QPalette.AlternateBase, "#22252d"),
-                        (QPalette.Text, "#e6e8ee"), (QPalette.WindowText, "#e6e8ee"), (QPalette.Button, "#2a3040"),
-                        (QPalette.ButtonText, "#e6e8ee"), (QPalette.Highlight, PRIMARY_COLOR),
-                        (QPalette.HighlightedText, "#ffffff")):
-        palette.setColor(role, QColor(color))
+    for role, token in ((QPalette.Window, "background"), (QPalette.Base, "surface"),
+                        (QPalette.AlternateBase, "surface_hover"), (QPalette.Text, "text"),
+                        (QPalette.WindowText, "text"), (QPalette.Button, "surface_hover"),
+                        (QPalette.ButtonText, "text"), (QPalette.Highlight, "accent"),
+                        (QPalette.HighlightedText, "on_accent")):
+        palette.setColor(role, QColor(COLORS[token]))
     return palette

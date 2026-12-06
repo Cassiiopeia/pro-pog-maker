@@ -163,6 +163,14 @@ def _ensure_upload_meta(p: Project, clip: ClipInfo):
     p.set_derived("upload.tags", tags)
 
 
+def title_candidates(p: Project) -> list[dict]:
+    """Title candidates for the current clip and style. Writes only title.candidates."""
+    candidates = suggest_titles(clip_info(p), p.get("style"))
+    p.set_derived("title.candidates", candidates)
+    p.save()
+    return candidates
+
+
 def pick_title(p: Project, index: int, actor: str = "human") -> dict:
     c = p.get("title.candidates")[index]
     p.set_many({"title.tag": c["tag"], "title.text": c["text"], "title.hook": c["hook"]}, actor=actor,

@@ -1,14 +1,81 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-06T14:03:56Z",
-    "currentVersion": "0.2.0",
+    "lastUpdated": "2026-12-06T18:54:38Z",
+    "currentVersion": "0.3.0",
     "projectType": "python",
     "projectTypes": [
       "python"
     ],
-    "totalReleases": 1
+    "totalReleases": 2
   },
   "releases": [
+    {
+      "version": "0.3.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-06",
+      "pr_number": 97,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * Agent edits show up live in the open app window\n  * The agent can ask you a question as a card in the app\n  * Shorts list in the app, including ones the agent made\n  * Clips ranked by how good a short they make\n  * Clip folder found automatically from SteelSeries GG\n  * Connect YouTube with one button, no files to set up\n  * Channel name on the overlay filled in from your YouTube account\n  * Trending song charts with offline fallback\n  * Better beat, downbeat and drop-section detection\n  * Scene change and game audio analysis for highlights\n  * Sway and punch-in effects for 9:16 edits\n  * Title and hashtag suggestions\n  * Analyze songs before choosing one\n  * Upload resumes and retries on network errors\n  * Windows app builds published as releases\n\n* **Bug fixes**\n  * Edits from the app and the agent no longer overwrite each other\n  * Preview no longer shows a black screen\n  * Edit length now matches the length you set\n  * webm and m4a songs now load\n  * A broken settings file is kept and reported instead of overwritten\n  * Title suggestions no longer change your project\n  * Project files read safely while being saved on Windows\n\n* **Improvements**\n  * Modern look with a consistent design and icons\n  * Video preview player and trim range slider\n  * Dark theme\n  * Smaller Windows download\n\n* **Documentation**\n  * README with demo, screenshots and English section\n  * Contributing guide and bug report form\n\n* **Other**\n  * Security policy and automatic dependency updates",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "Agent edits show up live in the open app window",
+            "The agent can ask you a question as a card in the app",
+            "Shorts list in the app, including ones the agent made",
+            "Clips ranked by how good a short they make",
+            "Clip folder found automatically from SteelSeries GG",
+            "Connect YouTube with one button, no files to set up",
+            "Channel name on the overlay filled in from your YouTube account",
+            "Trending song charts with offline fallback",
+            "Better beat, downbeat and drop-section detection",
+            "Scene change and game audio analysis for highlights",
+            "Sway and punch-in effects for 9:16 edits",
+            "Title and hashtag suggestions",
+            "Analyze songs before choosing one",
+            "Upload resumes and retries on network errors",
+            "Windows app builds published as releases"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "Edits from the app and the agent no longer overwrite each other",
+            "Preview no longer shows a black screen",
+            "Edit length now matches the length you set",
+            "webm and m4a songs now load",
+            "A broken settings file is kept and reported instead of overwritten",
+            "Title suggestions no longer change your project",
+            "Project files read safely while being saved on Windows"
+          ]
+        },
+        "improvements": {
+          "title": "Improvements",
+          "items": [
+            "Modern look with a consistent design and icons",
+            "Video preview player and trim range slider",
+            "Dark theme",
+            "Smaller Windows download"
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "README with demo, screenshots and English section",
+            "Contributing guide and bug report form"
+          ]
+        },
+        "other": {
+          "title": "Other",
+          "items": [
+            "Security policy and automatic dependency updates"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.2.0",
       "project_type": "python",

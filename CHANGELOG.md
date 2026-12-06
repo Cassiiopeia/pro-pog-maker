@@ -1,7 +1,52 @@
 # Changelog
 
-**Current version:** 0.2.0  
-**Last updated:** 2026-12-06T14:03:56Z  
+**Current version:** 0.3.0  
+**Last updated:** 2026-12-06T18:54:38Z  
+
+---
+
+## [0.3.0] - 2026-12-06
+
+**PR:** #97  
+
+**New features**
+- Agent edits show up live in the open app window
+- The agent can ask you a question as a card in the app
+- Shorts list in the app, including ones the agent made
+- Clips ranked by how good a short they make
+- Clip folder found automatically from SteelSeries GG
+- Connect YouTube with one button, no files to set up
+- Channel name on the overlay filled in from your YouTube account
+- Trending song charts with offline fallback
+- Better beat, downbeat and drop-section detection
+- Scene change and game audio analysis for highlights
+- Sway and punch-in effects for 9:16 edits
+- Title and hashtag suggestions
+- Analyze songs before choosing one
+- Upload resumes and retries on network errors
+- Windows app builds published as releases
+
+**Bug fixes**
+- Edits from the app and the agent no longer overwrite each other
+- Preview no longer shows a black screen
+- Edit length now matches the length you set
+- webm and m4a songs now load
+- A broken settings file is kept and reported instead of overwritten
+- Title suggestions no longer change your project
+- Project files read safely while being saved on Windows
+
+**Improvements**
+- Modern look with a consistent design and icons
+- Video preview player and trim range slider
+- Dark theme
+- Smaller Windows download
+
+**Documentation**
+- README with demo, screenshots and English section
+- Contributing guide and bug report form
+
+**Other**
+- Security policy and automatic dependency updates
 
 ---
 

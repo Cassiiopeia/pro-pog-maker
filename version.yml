@@ -40,13 +40,13 @@
 # - The version is always synced automatically to the highest one
 # ===================================================================
 
-version: "0.2.0"
-version_code: 2 # app build number
+version: "0.3.0"
+version_code: 3 # app build number
 project_types: ["python"]   # array of types, first entry is primary, safe to edit by hand
 project_paths:                # project folder per type (relative to the repo root)
   python: "."   # pyproject.toml
 metadata:
-  last_updated: "2026-12-06 14:03:55"
+  last_updated: "2026-12-06 18:54:37"
   last_updated_by: "Cassiiopeia"
   default_branch: "main"
   development_branch: "develop"

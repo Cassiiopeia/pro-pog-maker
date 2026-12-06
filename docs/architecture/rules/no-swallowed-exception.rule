@@ -1,0 +1,4 @@
+description=No silently swallowed exceptions (narrow the exception, then log, warn, re-raise or record the failure)
+paths=src/,scripts/
+extensions=.py
+pattern=except[^:\n]*:[ \t]*(#[^\n]*)?\r?\n\s*(pass|continue)\b

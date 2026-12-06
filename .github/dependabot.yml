@@ -1,0 +1,19 @@
+# Dependency update pull requests go to develop (CLAUDE.md branch model), never to main.
+# GitHub Actions are left out: .github/workflows/PROJECT-* come from the projectops template and are updated with it.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "status: todo"
+    commit-message:
+      prefix: "chore"
+    groups:
+      python-dependencies:
+        patterns:
+          - "*"
+

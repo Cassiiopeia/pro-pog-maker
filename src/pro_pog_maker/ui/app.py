@@ -5,10 +5,9 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QTimer, QUrl
-from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
-from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QFileDialog,
-                               QSplitter, QTabWidget, QProgressBar, QMessageBox)
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QFileDialog, QSplitter, QTabWidget,
+                               QProgressBar, QMessageBox)
 
 from ..config import config_dir, load_config, save_config
 from ..core import api
@@ -19,7 +18,8 @@ from .agent_panel import AgentPanel
 from .clip_panel import ClipPanel
 from .edit_panel import EditPanel
 from .theme import APP_NAME, QSS
-from .widgets import TimelineStrip, VideoView, Worker
+from .preview import PreviewPlayer
+from .widgets import TimelineStrip, Worker
 
 
 class MainWindow(QMainWindow):
@@ -64,22 +64,15 @@ class MainWindow(QMainWindow):
     def _preview_column(self) -> QWidget:
         center = QWidget()
         cv = QVBoxLayout(center)
-        self.video = VideoView()
-        self.video.setMinimumSize(300, 530)
-        self.player = QMediaPlayer(self)
-        self.audio = QAudioOutput(self)
-        self.player.setAudioOutput(self.audio)
-        self.player.setVideoSink(self.video.sink)
-        cv.addWidget(self.video, 1)
-        pr = QHBoxLayout()
-        self.play_btn = QPushButton("▶ / ⏸")
-        self.play_btn.clicked.connect(self.toggle_play)
+        self.preview = PreviewPlayer()
+        self.preview.status_message.connect(lambda text: self.statusBar().showMessage(text, 5000))
+        self.video, self.player = self.preview.video, self.preview.player
+        cv.addWidget(self.preview, 1)
         self.prog = QProgressBar()
         self.prog.setRange(0, 100)
         self.prog.setValue(0)
-        pr.addWidget(self.play_btn)
-        pr.addWidget(self.prog, 1)
-        cv.addLayout(pr)
+        self.prog.setFormat("렌더 %p%")
+        cv.addWidget(self.prog)
         self.strip = TimelineStrip()
         cv.addWidget(self.strip)
         return center
@@ -148,19 +141,15 @@ class MainWindow(QMainWindow):
             pv = p.get("outputs.preview")
             if pv and Path(pv).exists() and getattr(self, "_loaded_preview", None) != (pv, Path(pv).stat().st_mtime):
                 self._loaded_preview = (pv, Path(pv).stat().st_mtime)
-                self.player.setSource(QUrl.fromLocalFile(pv))
-                self.player.pause()
-                self.player.setPosition(1500)
+                self.preview.load(pv, position_ms=1500)
             self.setWindowTitle(f"{APP_NAME} — {p.get('name')}")
         finally:
             self._loading = False
 
     # ---------------- actions ----------------
-    def toggle_play(self):
-        if self.player.playbackState() == QMediaPlayer.PlayingState:
-            self.player.pause()
-        else:
-            self.player.play()
+    def closeEvent(self, event):
+        self.preview.ensure_stopped()
+        super().closeEvent(event)
 
     def pick_folder(self):
         d = QFileDialog.getExistingDirectory(self, "클립 폴더", self.cfg.get("clips_dir") or str(Path.home()))

@@ -72,3 +72,24 @@ def test_dragging_trim_previews_without_saving(window, tmp_path):
     window.edit._preview_trim_now()
     assert window.strip.tl is not None and window.strip.tl.segments
     assert window.p.path.read_text(encoding="utf-8") == saved_before
+
+
+def test_preview_player_loads_and_reports_duration(window, tmp_path):
+    import shutil
+    import subprocess
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg not installed")
+    from PySide6.QtCore import QEventLoop, QTimer
+    from pro_pog_maker.ui.preview import format_clock
+    video = tmp_path / "preview.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x180:r=30:d=3", "-pix_fmt", "yuv420p",
+                    str(video)], check=True)
+    preview = window.preview
+    loop = QEventLoop()
+    preview.player.durationChanged.connect(lambda duration: duration > 0 and loop.quit())
+    QTimer.singleShot(5000, loop.quit)
+    preview.load(str(video))
+    loop.exec()
+    assert preview.player.duration() > 0 and preview.position.maximum() == preview.player.duration()
+    assert preview.clock.text().endswith(format_clock(preview.player.duration()))
+    assert format_clock(65_400) == "01:05"

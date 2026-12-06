@@ -24,6 +24,7 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 ## MCP 도구 / CLI
 
 설치: `claude mcp add pro-pog-maker -- <python> -m pro_pog_maker.agent.mcp_server` (exe 배포본은 `PRO-POG-MAKER.exe mcp`).
+도구가 실패하면 결과가 `is_error`이고 본문에 이유가 온다(예: `PermissionError: music.volume is locked by the human`, `ValueError: limit must be between 1 and 300`). 도구 코드는 `agent/tools/<도메인>_tools.py`에 도메인별로 있고, 새 도구는 그 모듈의 `register_<도메인>_tools`에 `@tool`로 추가한다.
 
 | MCP tool | CLI (`pro-pog-maker …`) | 설명 |
 |---|---|---|

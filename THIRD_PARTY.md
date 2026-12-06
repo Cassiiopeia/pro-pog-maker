@@ -14,6 +14,7 @@ PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` �
 |---|---|---|---|
 | [devbret/av-sync](https://github.com/devbret/av-sync) | MIT — Copyright (c) 2025 Bret Bernhoft | `avsync/beats.py`: `superflux_onset_env`, `track_beats` (옥타브 폴딩 포함), `_complete_beat_grid` → 비트 격자 복원. 이름·타입 힌트만 정리하고 로직은 동일. / beat grid logic, lightly refactored | `src/pro_pog_maker/music/beats.py` (functions `superflux_onset_env`, `track_beats`, `complete_beat_grid`) |
 | [ZiadAbdelkarim/beat-synced-edit](https://github.com/ZiadAbdelkarim/beat-synced-edit) | MIT — Copyright (c) 2026 Ziad Abdelkarim | `vertical_style.py` `fit_filter`: cover/contain 세로 맞춤 ffmpeg 필터 식, 그리고 "구간별 trim → concat → 음악 입히기"(`render_edit.py`)의 EDL 구조 아이디어. 필터 식을 우리 레이아웃(템플릿/블러/크롭)에 맞게 재작성. / ffmpeg cover-fit filter expression + EDL render structure | `src/pro_pog_maker/render/layout.py` (`fit_chain`), `render/ffmpeg_render.py` |
+| [conneroisu/vfx-mcp](https://github.com/conneroisu/vfx-mcp) @1f52aff | MIT — Copyright (c) 2025 conneroisu | `src/vfx_mcp/tools/*`의 도메인별 `register_<domain>_tools(mcp)` 구조와 `core/server.py::create_mcp_server`, `core/validation.py`의 `validate_range`·`validate_file_path`. 서버는 mcp 2.x `MCPServer`로, 이름은 우리 규칙으로 바꿈. / per-domain tool registration + input validation helpers | `src/pro_pog_maker/agent/tools/*_tools.py`, `agent/mcp_server.py` (`create_mcp_server`), `agent/validation.py` |
 
 ## 아이디어만 참고(코드 복사 없음) / Ideas only, no code copied (MIT)
 

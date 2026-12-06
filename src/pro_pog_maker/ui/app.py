@@ -565,7 +565,7 @@ class MainWindow(QMainWindow):
             return
         for c in res:
             ev = " ".join(f"{'K' if e.type == 'KILL' else 'D' if e.type == 'DEATH' else e.type[0]}{e.t:.0f}" for e in c.events if e.type in ("KILL", "DEATH"))
-            it = QListWidgetItem(f"{c.date[:16]}  {c.game[:14]}  {c.duration:.0f}s  [{c.trigger or '-'}]  {ev}")
+            it = QListWidgetItem(f"{c.date[5:16]} {c.duration:.0f}s  [{c.trigger or '-'}]  {ev}")
             it.setData(Qt.UserRole, c.path)
             self.clip_list.addItem(it)
         self.statusBar().showMessage(f"{len(res)}개 클립")

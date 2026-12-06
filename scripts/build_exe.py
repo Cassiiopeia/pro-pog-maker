@@ -9,7 +9,7 @@ cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--name", 
        "--paths", str(root / "src"),
        "--add-data", f"{root / 'src/pro_pog_maker/assets'}{sep}pro_pog_maker/assets",
        "--add-data", f"{root / 'src/pro_pog_maker/presets'}{sep}pro_pog_maker/presets",
-       "--collect-all", "librosa", "--collect-data", "soundfile", "--collect-all", "mcp",
+       "--collect-all", "librosa", "--collect-data", "soundfile", "--copy-metadata", "mcp", "--exclude-module", "mcp.cli",
        "--hidden-import", "pro_pog_maker.agent.mcp_server", "--hidden-import", "pro_pog_maker.agent.upload",
        "--hidden-import", "numba", "--collect-submodules", "pro_pog_maker",
        "--exclude-module", "tkinter", str(entry)]

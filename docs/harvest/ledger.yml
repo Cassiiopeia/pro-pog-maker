@@ -157,7 +157,8 @@ needs:
         scores: {fit: 4, maintenance: 3, deps: 4, windows: 4, quality: 3, tests: 1, extract: 5}
         total: 35
         decision: port
-        take: ["beat_map.py: find_top_segments (RMS 슬라이딩 윈도 + 겹침 배제로 가장 센 구간 N개)", "beat_map.py: analyze_audio의 peaks/valleys 계산부"]
+        take: ["beat_map.py: find_top_segments (RMS 슬라이딩 윈도 + 겹침 배제로 가장 센 구간 N개)"]
+        landed: "#17 src/pro_pog_maker/music/sections.py: 구간 순위(analysis.sections) + 드랍 없음 폴백. 드랍 검출기로는 detect_drops에 짐(5/20 vs 15/20) → 대체하지 않음"
         why: "드랍 = 에너지가 가장 센 구간의 시작이라는 실용적 정의를 함수 하나로 갖고 있다. 의존성은 librosa뿐."
       - repo: devbret/av-sync
         url: https://github.com/devbret/av-sync

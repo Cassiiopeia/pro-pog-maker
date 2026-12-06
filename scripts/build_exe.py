@@ -18,14 +18,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FFMPEG_URL = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip"
-EXCLUDES = [
-    "tkinter", "matplotlib", "IPython", "pytest", "sklearn", "pandas",
-    "PySide6.QtQuick", "PySide6.QtQml", "PySide6.QtQuickWidgets", "PySide6.QtPdf", "PySide6.QtPdfWidgets",
-    "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.Qt3DCore", "PySide6.QtCharts",
-    "PySide6.QtDataVisualization", "PySide6.QtSql", "PySide6.QtTest", "PySide6.QtDesigner", "PySide6.QtBluetooth",
-    "PySide6.QtPositioning", "PySide6.QtSensors", "PySide6.QtSerialPort", "PySide6.QtWebSockets", "PySide6.QtXml",
-    "mcp.cli",
+# Qt modules the app imports: QtCore, QtGui, QtWidgets, QtMultimedia, QtSvg (+ QtNetwork/QtOpenGL they load).
+UNUSED_QT = [
+    "QtAxContainer", "QtBluetooth", "QtCanvasPainter", "QtCharts", "QtConcurrent", "QtDataVisualization", "QtDBus",
+    "QtDesigner", "QtGraphs", "QtGraphsWidgets", "QtHelp", "QtHttpServer", "QtLabsStyleKit", "QtLocation",
+    "QtMultimediaWidgets", "QtNetworkAuth", "QtNfc", "QtOpenGLWidgets", "QtPdf", "QtPdfWidgets", "QtPositioning",
+    "QtPrintSupport", "QtQml", "QtQmlFeatures", "QtQuick", "QtQuick3D", "QtQuickTest", "QtQuickWidgets",
+    "QtRemoteObjects", "QtScxml", "QtSensors", "QtSerialBus", "QtSerialPort", "QtSpatialAudio", "QtSql",
+    "QtStateMachine", "QtSvgWidgets", "QtTest", "QtTextToSpeech", "QtUiTools", "QtWebChannel", "QtWebEngineCore",
+    "QtWebEngineQuick", "QtWebEngineWidgets", "QtWebSockets", "QtWebView", "QtXml", "Qt3DCore",
 ]
+# Optional features (extras scenes, beats, trends) are imported lazily and stay out of the exe;
+# install them from source (pip install -e ".[scenes]") to use them.
+OPTIONAL_FEATURES = ["cv2", "scenedetect", "beat_this", "torch", "torchaudio", "ytmusicapi"]
+EXCLUDES = ["tkinter", "matplotlib", "IPython", "pytest", "sklearn", "pandas", "mcp.cli"] +     [f"PySide6.{m}" for m in UNUSED_QT] + OPTIONAL_FEATURES
 # files left by hooks that this app never loads
 PRUNE = [
     "_internal/PySide6/opengl32sw.dll", "_internal/PySide6/translations",
@@ -69,6 +75,23 @@ def bundle_ffmpeg(src: Path, dist: Path):
         "with any other FFmpeg build (or set \"ffmpeg\" in %APPDATA%\pro-pog-maker\config.json).\n", encoding="utf-8")
 
 
+def size_report(dist: Path, top: int = 30) -> str:
+    """Markdown table of the biggest folders/files under the build (2 levels below _internal), plus the total."""
+    sizes: dict[str, int] = {}
+    for f in dist.rglob("*"):
+        if not f.is_file():
+            continue
+        rel = f.relative_to(dist)
+        parts = rel.parts
+        key = "/".join(parts[:3] if parts[0] == "_internal" and len(parts) > 3 else parts[:2] if len(parts) > 2 else parts)
+        sizes[key] = sizes.get(key, 0) + f.stat().st_size
+    total = sum(sizes.values())
+    rows = sorted(sizes.items(), key=lambda kv: -kv[1])[:top]
+    lines = [f"Total: {total / 1e6:.0f} MB ({sum(1 for f in dist.rglob('*') if f.is_file())} files)", "",
+             "| Path | MB |", "|---|---:|"] + [f"| {k} | {v / 1e6:.1f} |" for k, v in rows]
+    return "\n".join(lines)
+
+
 def main():
     console = "--console" in sys.argv
     entry = ROOT / "scripts" / "exe_entry.py"
@@ -106,6 +129,9 @@ def main():
         bundle_ffmpeg(get_ffmpeg(ffd), dist)
     size = sum(f.stat().st_size for f in dist.rglob("*") if f.is_file()) / 1e6
     print(f"dist size: {size:.0f} MB")
+    report = size_report(dist)
+    (dist.parent / "size-report.md").write_text(report + "\n", encoding="utf-8")
+    print(report)
     if "--zip" in sys.argv:
         z = shutil.make_archive(str(ROOT / "dist" / "PRO-POG-MAKER-win64"), "zip", dist.parent, dist.name)
         print("zip:", z, f"{Path(z).stat().st_size / 1e6:.0f} MB")

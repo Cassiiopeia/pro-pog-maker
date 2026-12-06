@@ -49,6 +49,12 @@ def analyze_clip(p: Project) -> dict:
         raise FileNotFoundError(f"clip not found: {path}")
     info = read_clip(path)
     p.set_derived("analysis.clip", info.to_dict())
+    try:
+        from .scenes import detect_scenes, edit_window
+        start, end = edit_window([e.t for e in info.kills], info.duration)
+        p.set_derived("analysis.scenes", detect_scenes(path, start=start, end=end))
+    except Exception as e:  # scene cuts are advisory; never block analysis
+        p.set_derived("analysis.scenes", {"engine": None, "cuts": [], "error": f"{type(e).__name__}: {e}"[:200]})
     p.set_derived("analysis.style_reco", recommend_style(info))
     p.save()
     return p.get("analysis.clip")

@@ -111,6 +111,21 @@ def test_picks_are_used():
         ("This is free and unencumbered software released into the public domain.", "Unlicense"),
         ("PolyForm Noncommercial License 1.0.0", "PolyForm-Noncommercial-1.0.0"),
         ("Source code: BSD ... Neither the name of ... models: Attribution-NonCommercial-ShareAlike 4.0", "CC-BY-NC"),
+        # Regressions found by probing the real ledger repos:
+        (
+            "GNU GENERAL PUBLIC LICENSE\n Version 3 ... 13. Use with the GNU Affero General Public License."
+            " ... GNU Lesser General Public License",
+            "GPL-3.0",
+        ),
+        ("Permission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee", "ISC"),
+        ("## ISC License\n\nCopyright (c) librosa development team.", "ISC"),
+        ("GNU GENERAL PUBLIC LICENSE\n Version 2 ... for noncommercial distribution", "GPL-2.0"),
+        ("free and unencumbered software released into the public domain ... commercial or non-commercial", "Unlicense"),
+        (
+            "License\n=======\nThe MIT License (MIT) - Code\n... Creative Commons Attribution 4.0 International - Images",
+            "MIT",
+        ),
+        ("GNU GENERAL PUBLIC LICENSE\n Version 2, June 1991 ... GNU Lesser General Public License", "GPL-2.0"),
         ("", None),
         (None, None),
     ],

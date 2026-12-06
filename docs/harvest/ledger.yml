@@ -624,7 +624,7 @@ needs:
         why: "MIT지만 공식 클라이언트 위의 얇은 래퍼. 의존성 추가 가치 없음."
       - repo: tokland/youtube-upload
         url: https://github.com/tokland/youtube-upload
-        license: GPL-3.0
+        license: GPL-3.0 (README only, no LICENSE file)
         stars: 2189
         last_push: 2024-04-25
         decision: reject
@@ -650,7 +650,7 @@ needs:
     candidates:
       - repo: pyinstaller/pyinstaller
         url: https://github.com/pyinstaller/pyinstaller
-        license: GPL-2.0 (with bootloader exception)
+        license: GPL-2.0 (with bootloader exception; COPYING.txt also lists Apache-2.0 parts)
         stars: 13177
         last_push: 2026-12-06
         scores: {fit: 5, maintenance: 5, deps: 5, windows: 5, quality: 5, tests: 5, extract: 5}

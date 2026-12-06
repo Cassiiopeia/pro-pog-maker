@@ -21,7 +21,11 @@ import sys
 import urllib.error
 import urllib.request
 
-LICENSE_FILES = ("LICENSE", "LICENSE.md", "LICENSE.txt", "LICENSE.rst", "COPYING", "COPYING.txt", "COPYING.md")
+LICENSE_FILES = (
+    "LICENSE", "LICENSE.md", "LICENSE.txt", "LICENSE.rst",
+    "LICENCE", "LICENCE.md", "LICENCE.txt",
+    "COPYING", "COPYING.txt", "COPYING.md",
+)
 
 # Gate verdicts, see docs/harvest/README.md "License gate".
 CODE = "code"  # may copy code (vendor or port) with attribution
@@ -33,21 +37,31 @@ ALLOWED = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC"}
 PUBLIC_DOMAIN = {"Unlicense", "0BSD", "CC0-1.0"}
 COPYLEFT = {"GPL-2.0", "GPL-3.0", "AGPL-3.0", "LGPL-2.1", "LGPL-3.0"}
 
-# Ordered: the first matching pattern wins, so specific texts come before generic ones.
-_PATTERNS = (
-    (r"GNU AFFERO GENERAL PUBLIC LICENSE", "AGPL-3.0"),
-    (r"GNU LESSER GENERAL PUBLIC LICENSE", "LGPL-3.0"),
-    (r"GNU GENERAL PUBLIC LICENSE\s+Version 3", "GPL-3.0"),
-    (r"GNU GENERAL PUBLIC LICENSE\s+Version 2", "GPL-2.0"),
-    (r"PolyForm Noncommercial", "PolyForm-Noncommercial-1.0.0"),
-    (r"NonCommercial|Attribution-NonCommercial", "CC-BY-NC"),
-    (r"Attribution 4\.0 International", "CC-BY-4.0"),
-    (r"Apache License\s+Version 2\.0", "Apache-2.0"),
-    (r"This is free and unencumbered software released into the public domain", "Unlicense"),
-    (r"Permission is hereby granted, free of charge", "MIT"),
-    (r"Permission to use, copy, modify, and(/or)? distribute this software for any purpose", "ISC"),
-    (r"Neither the name of", "BSD-3-Clause"),
-    (r"Redistribution and use in source and binary forms", "BSD-2-Clause"),
+# Restrictive terms anywhere in the file win: a package whose models or data are
+# noncommercial is noncommercial for us even when its code part is BSD (madmom).
+_RESTRICTIVE = (
+    (r"PolyForm\s+Noncommercial", "PolyForm-Noncommercial-1.0.0"),
+    # Only the Creative Commons NC terms. Plain "noncommercial" also appears in the GPL
+    # and the Unlicense ("commercial or non-commercial"), which are not restrictive here.
+    (r"Attribution-NonCommercial|creativecommons\.org/licenses/by-nc", "CC-BY-NC"),
+)
+
+# Otherwise the license whose marker appears first names the file. Full license texts
+# mention other licenses further down (GPL-3 names the Affero and Lesser GPL), so the
+# first one wins, not the most restrictive one.
+_MARKERS = (
+    (r"GNU\s+AFFERO\s+GENERAL\s+PUBLIC\s+LICENSE", "AGPL-3.0"),
+    (r"GNU\s+LESSER\s+GENERAL\s+PUBLIC\s+LICENSE", "LGPL-3.0"),
+    (r"GNU\s+LIBRARY\s+GENERAL\s+PUBLIC\s+LICENSE", "LGPL-2.1"),
+    (r"GNU\s+GENERAL\s+PUBLIC\s+LICENSE\s+Version\s+3", "GPL-3.0"),
+    (r"GNU\s+GENERAL\s+PUBLIC\s+LICENSE\s+Version\s+2", "GPL-2.0"),
+    (r"Attribution\s+4\.0\s+International", "CC-BY-4.0"),
+    (r"Apache\s+License,?\s+Version\s+2\.0", "Apache-2.0"),
+    (r"free\s+and\s+unencumbered\s+software\s+released\s+into\s+the\s+public\s+domain", "Unlicense"),
+    (r"The\s+MIT\s+License|Permission\s+is\s+hereby\s+granted,\s+free\s+of\s+charge", "MIT"),
+    (r"\bISC\s+License", "ISC"),
+    (r"Permission\s+to\s+use,\s+copy,\s+modify,\s+and(/or)?\s+distribute\s+this\s+software\s+for\s+any\s+purpose", "ISC"),
+    (r"Redistribution\s+and\s+use\s+in\s+source\s+and\s+binary\s+forms", "BSD"),
 )
 
 
@@ -55,10 +69,20 @@ def classify_license_text(text: str | None) -> str | None:
     """Return an SPDX-like id for a LICENSE file's text, or None when no license is found."""
     if not text or not text.strip():
         return None
-    for pattern, spdx in _PATTERNS:
+    for pattern, spdx in _RESTRICTIVE:
         if re.search(pattern, text, flags=re.IGNORECASE):
             return spdx
-    return "UNKNOWN"
+    found = []
+    for pattern, spdx in _MARKERS:
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if match:
+            found.append((match.start(), spdx))
+    if not found:
+        return "UNKNOWN"
+    spdx = min(found)[1]
+    if spdx == "BSD":
+        spdx = "BSD-3-Clause" if re.search(r"Neither\s+the\s+name", text, flags=re.IGNORECASE) else "BSD-2-Clause"
+    return spdx
 
 
 def gate(spdx: str | None) -> str:

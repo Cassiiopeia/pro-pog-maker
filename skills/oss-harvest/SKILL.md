@@ -47,6 +47,7 @@ Do not trust a search result, README badge or the API guess alone.
 | No LICENSE file, NonCommercial, PolyForm NC, CC-BY for code, unknown | idea only | read it, write our own code, copy nothing |
 
 Watch for split licenses: code vs model weights (madmom models are CC-BY-NC-SA), code vs images (QDarkStyleSheet images CC-BY), code vs binaries (FFmpeg gpl builds).
+The probe names the first license a file states and flags Creative Commons NC terms anywhere; when a file lists several licenses (PyInstaller COPYING.txt) or the README states the license and there is no file (tokland/youtube-upload), read it yourself and write the split into `license:`.
 Ported code from Apache-2.0 needs the NOTICE text if the repo has a NOTICE file.
 
 ## 4. Score fit (only for candidates that passed the gate)

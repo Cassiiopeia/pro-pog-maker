@@ -441,6 +441,7 @@ needs:
         total: 34
         decision: port
         take: ["src/vfx_mcp/tools/*: register_<domain>_tools(mcp) 도메인별 등록 구조", "src/vfx_mcp/core/validation.py 입력 검증 헬퍼", "tools/video_effects.py change_speed의 atempo 체인"]
+        landed: "#20 src/pro_pog_maker/agent/tools/*_tools.py (register_<domain>_tools), agent/mcp_server.py::create_mcp_server, agent/validation.py::validate_range·validate_file_path (THIRD_PARTY.md 기록됨). atempo 체인은 안 가져옴: 렌더가 음악 속도를 바꾸지 않고 게임 소리를 섞지 않는다"
         why: "작고 읽기 쉬운 FastMCP 영상 서버. 구조와 검증 헬퍼를 이식. Python 3.13+ 전용 문법은 고친다."
       - repo: video-db/Director
         url: https://github.com/video-db/Director

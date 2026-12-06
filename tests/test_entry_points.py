@@ -11,9 +11,10 @@ from pro_pog_maker import cli
 from pro_pog_maker.core.project import Project
 
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "pro_pog_maker"
-ENTRY_POINTS = [PACKAGE / "cli.py", PACKAGE / "agent" / "mcp_server.py"]
-# Lazy imports that start another entry point are allowed; logic modules are not.
-ALLOWED_INTERNAL = {"core", "core.api", "ui.app", "agent.mcp_server", "__version__"}
+ENTRY_POINTS = [PACKAGE / "cli.py", PACKAGE / "agent" / "mcp_server.py", *sorted((PACKAGE / "agent" / "tools").glob("*_tools.py"))]
+# Lazy imports that start another entry point are allowed, and the MCP server's own tool and validation modules;
+# logic modules are not.
+ALLOWED_INTERNAL = {"core", "core.api", "ui.app", "agent.mcp_server", "tools", "validation", "__version__"}
 
 
 @pytest.mark.parametrize("path", ENTRY_POINTS, ids=lambda p: p.name)
@@ -23,7 +24,7 @@ def test_entry_points_import_only_core_api(path):
         if isinstance(node, ast.ImportFrom) and node.level:
             base = node.module or ""
             for alias in node.names:
-                imported.add(f"{base}.{alias.name}" if base in ("", "core") else base)
+                imported.add(f"{base}.{alias.name}" if base == "core" else base or alias.name)
     imported = {name.lstrip(".") for name in imported}
     assert imported <= ALLOWED_INTERNAL, f"{path.name} bypasses core.api: {sorted(imported - ALLOWED_INTERNAL)}"
 
@@ -65,9 +66,10 @@ def test_cli_unknown_path_is_a_json_error(project):
 
 
 def test_mcp_matches_cli_for_requests(project):
-    mcp_server = pytest.importorskip("pro_pog_maker.agent.mcp_server")
-    tool = lambda name: getattr(getattr(mcp_server, name), "fn", getattr(mcp_server, name))
+    pytest.importorskip("mcp")
+    from mcp_client import call_tool
     _, request = run_cli("request", str(project), "shorter please")
-    assert [r["id"] for r in tool("get_pending_requests")(str(project))] == [request["id"]]
-    done = tool("complete_request")(str(project), request["id"], "ok")
+    _, pending = call_tool("get_pending_requests", {"project": str(project)})
+    assert [r["id"] for r in pending] == [request["id"]]
+    _, done = call_tool("complete_request", {"project": str(project), "request_id": request["id"], "result": "ok"})
     assert done["status"] == "done" and run_cli("requests", str(project))[1] == []

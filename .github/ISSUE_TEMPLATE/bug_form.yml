@@ -1,0 +1,71 @@
+name: "🐞 Bug report (form)"
+description: Something in the app, CLI or MCP server does not work. The form collects what we need to reproduce it.
+title: "❗[Bug][Area] "
+labels: ["status: todo"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Remove secrets before pasting logs: OAuth tokens, API keys, `client_secret*.json`.
+        버그 신고 감사합니다. 로그를 붙이기 전에 토큰·API 키·OAuth 파일 내용은 지워 주세요.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened? / 무슨 일이 있었나요?
+      description: What you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 재현 방법
+      placeholder: |
+        1. pro-pog-maker make clip.mp4 --music song.mp3 --style B
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: entry-point
+    attributes:
+      label: How did you run it? / 실행 방식
+      options:
+        - UI (pro-pog-maker ui)
+        - CLI
+        - MCP server (agent)
+        - Windows exe
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version / 앱 버전
+      description: "`python -c \"import pro_pog_maker; print(pro_pog_maker.__version__)\"`, or the exe release name"
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS / 운영체제
+      placeholder: "Windows 11 23H2"
+    validations:
+      required: true
+  - type: input
+    id: ffmpeg
+    attributes:
+      label: ffmpeg version / ffmpeg 버전
+      description: First line of `ffmpeg -version`
+      placeholder: "ffmpeg version 7.1"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output or logs / 오류 출력·로그
+      description: The JSON error printed by the CLI or MCP tool, or the UI message. Pasted as code automatically.
+      render: shell
+  - type: textarea
+    id: clip-music
+    attributes:
+      label: Clip and music details / 클립·음악 정보
+      description: Game, clip length, whether it has GG Moments metadata, music length and BPM if known. Do not upload copyrighted files.

@@ -77,3 +77,19 @@ def test_intro_none_starts_with_build(style):
     tl = plan_timeline(c, BEATS, DROPS, style=style, length_sec=30, intro="none")
     assert not any(s.label.startswith("hook") or s.label == "rewind" for s in tl.segments)
     assert abs(kill_frame_error(tl)) < 0.02 and tl.segments[0].out_start == 0
+
+
+@pytest.mark.parametrize("style", ["A", "B", "C"])
+@pytest.mark.parametrize("length", [25, 30, 34])
+def test_kill_at_the_end_of_the_clip_still_fills_length(style, length):
+    # GG clips end ~5 s after the kill: the build-up takes what the tail cannot
+    c = _c([("DEATH", 52.5), ("KILL", 54.5)], dur=59.4)
+    tl = plan_timeline(c, BEATS, [{"time": BEATS[64], "score": 1.0}], style=style, length_sec=length)
+    assert abs(tl.total - length) < 1.5, (tl.total, tl.notes)
+    assert abs(kill_frame_error(tl)) < 0.02
+
+
+def test_too_little_music_before_the_drop_is_noted():
+    c = _c([("KILL", 54.5)], dur=59.4)
+    tl = plan_timeline(c, BEATS, [{"time": BEATS[20], "score": 1.0}], style="A", length_sec=38)
+    assert tl.total < 36 and any("shorter than length_sec" in n for n in tl.notes)

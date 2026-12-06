@@ -8,7 +8,6 @@ config `beats_engine`: "auto" (beat_this when installed and loadable, else libro
 """
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field, asdict
 
 import numpy as np
@@ -193,8 +192,3 @@ def analyze_music(path: str, engine: str | None = None) -> MusicAnalysis:
         drops=drops, energy=[round(float(v), 3) for v in e], kick_strength=kick_strength(onset_low, idx),
         beat_engine=beat_engine,
     )
-
-
-def save_analysis(a: MusicAnalysis, path: str):
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(a.to_dict(), f)

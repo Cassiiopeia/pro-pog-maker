@@ -8,9 +8,9 @@ from typing import Callable
 
 from ..config import load_config, preset_for_game
 from .meta import ClipInfo, read_clip
-from .project import Project, LockedError
+from .project import Project
 from .recommend import recommend_style, suggest_titles, default_description
-from .timeline import Timeline, plan_timeline, kill_frame_error, PlanError
+from .timeline import Timeline, plan_timeline, kill_frame_error
 
 
 # ---------- project lifecycle ----------
@@ -112,7 +112,7 @@ def auto_edit(p: Project, actor: str = "agent") -> dict:
     reco = recommend_style(clip)
     p.set_derived("analysis.style_reco", reco)
     if not _style_chosen(p) and not p.get("analysis.timeline"):
-        r = p.set("style", reco["style"], actor="auto", summary=f"style -> {reco['style']} ({reco['reason']})")
+        p.set("style", reco["style"], actor="auto", summary=f"style -> {reco['style']} ({reco['reason']})")
     if not p.is_locked("length_sec") and not p.get("analysis.timeline"):
         p.set("length_sec", reco["length_sec"], actor="auto", record=False)
     cands = suggest_titles(clip, p.get("style"))
@@ -170,6 +170,14 @@ def _ensure_upload_meta(p: Project, clip: ClipInfo):
     if not p.get("upload.description"):
         p.set_derived("upload.description", desc)
     p.set_derived("upload.tags", tags)
+
+
+def title_candidates(p: Project) -> list[dict]:
+    """Title candidates for the current clip and style. Writes only title.candidates."""
+    candidates = suggest_titles(clip_info(p), p.get("style"))
+    p.set_derived("title.candidates", candidates)
+    p.save()
+    return candidates
 
 
 def pick_title(p: Project, index: int, actor: str = "human") -> dict:

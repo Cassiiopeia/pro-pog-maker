@@ -107,7 +107,7 @@ class Project:
 
     @classmethod
     def load(cls, path: str | Path) -> "Project":
-        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        raw = json.loads(_retry_while_busy(lambda: Path(path).read_text(encoding="utf-8")))
         data = copy.deepcopy(DEFAULT_STATE)
         _deep_update(data, raw)
         return cls(path, data, base_revision=data["revision"])
@@ -124,7 +124,7 @@ class Project:
             self.data["updated_at"] = _now()
             tmp = self.path.with_suffix(self.path.suffix + ".tmp")
             tmp.write_text(json.dumps(self.data, ensure_ascii=False, indent=2), encoding="utf-8")
-            os.replace(tmp, self.path)
+            _retry_while_busy(lambda: os.replace(tmp, self.path))
         self._base_revision = self.data["revision"]
         self._journal.clear()
 
@@ -328,6 +328,18 @@ def _file_lock(path: Path):
     finally:
         os.close(fd)
         lock.unlink(missing_ok=True)
+
+
+def _retry_while_busy(action, attempts: int = 100, delay_seconds: float = 0.02):
+    """Windows refuses to open or replace a file for the moment another process replaces it (sharing violation,
+    PermissionError); retry for up to about 2 s. Elsewhere the first try succeeds."""
+    for attempt in range(attempts):
+        try:
+            return action()
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(delay_seconds)
 
 
 def _lock_age_seconds(lock: Path) -> float:

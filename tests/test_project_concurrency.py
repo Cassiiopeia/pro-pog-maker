@@ -84,3 +84,29 @@ def test_two_processes_writing_at_once_lose_nothing(tmp_path):
     texts = sorted(r["text"] for r in Project.load(path).get("requests"))
     assert texts == sorted([f"ui-{i}" for i in range(20)] + [f"agent-{i}" for i in range(20)])
     assert not path.with_suffix(path.suffix + ".lock").exists()
+
+
+def test_reading_while_another_thread_saves_never_fails(tmp_path):
+    import threading
+    path = make(tmp_path)
+    errors = []
+
+    def writer():
+        for i in range(60):
+            p = Project.load(path)
+            p.set("length_sec", 20.0 + i % 10, actor="agent")
+            p.save()
+
+    def reader():
+        try:
+            for _ in range(200):
+                Project.load(path)
+        except Exception as error:  # the assertion below reports it
+            errors.append(error)
+
+    threads = [threading.Thread(target=writer), threading.Thread(target=reader)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+    assert not errors, errors

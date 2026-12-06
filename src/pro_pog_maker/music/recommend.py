@@ -212,7 +212,8 @@ def fetch_music(url: str, dest_dir: str | None = None) -> str:
     import yt_dlp
     d = Path(dest_dir) if dest_dir else config_dir() / "music_cache"
     d.mkdir(parents=True, exist_ok=True)
-    opts = {"format": "bestaudio/best", "outtmpl": str(d / "%(id)s.%(ext)s"), "quiet": True, "noplaylist": True}
+    # m4a first: it is in AUDIO_EXTENSIONS (UI music dialog, local provider); other containers still analyse via ffmpeg
+    opts = {"format": "bestaudio[ext=m4a]/bestaudio/best", "outtmpl": str(d / "%(id)s.%(ext)s"), "quiet": True, "noplaylist": True}
     with yt_dlp.YoutubeDL(opts) as y:
         info = y.extract_info(url, download=True)
         return y.prepare_filename(info)

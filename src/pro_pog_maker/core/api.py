@@ -209,7 +209,7 @@ def render(p: Project, preview: bool = False, out_path: str | None = None,
     render_timeline(
         tl, clip.path, p.get("music.path"), out_path, layout=p.get("layout", "template"), title=p.get("title"),
         overlay=p.get("overlay"), volume=float(p.get("music.volume", 0.9)), fps=int(cfg.get("fps", 60)),
-        preview=preview, center_x=cx, progress=progress,
+        preview=preview, center_x=cx, progress=progress, encoder=cfg.get("encoder", ""),
         workdir=str(p.path.parent / ".work" / p.path.stem),
     )
     p.set_derived("outputs.preview" if preview else "outputs.render", out_path)

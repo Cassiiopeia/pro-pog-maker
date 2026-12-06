@@ -14,6 +14,7 @@ DEFAULT_CONFIG = {
     "output_dir": "",
     "ffmpeg": "",            # empty -> PATH / bundled
     "fps": 60,
+    "encoder": "",           # empty -> auto: libx264 > libopenh264 (bundled LGPL ffmpeg) > h264_mf/nvenc/qsv/amf
     "overlay": {
         "enabled": True,
         "channel_name": "Cassiiopeia 새찬",

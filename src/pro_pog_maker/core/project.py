@@ -24,6 +24,7 @@ DEFAULT_STATE: dict = {
     "trim": {"start": None, "end": None},          # source seconds; None = whole clip
     "length_sec": 30.0,
     "style": "A",                                  # A drop-sync | B crisis->reversal | C speed-ramp POG
+    "intro": "hook",                               # hook (1s climax preview + rewind) | none (straight to the content)
     "layout": "template",                          # template | blur | crop
     "music": {"path": "", "url": "", "title": "", "volume": 0.9},
     "sync": {"offset_ms": 0.0, "drop_index": 0, "drop_time": None},
@@ -42,7 +43,7 @@ DEFAULT_STATE: dict = {
 
 # paths a caller may set through set()/set_many() (derived data is written via internal setters)
 SETTABLE_ROOTS = {
-    "name", "clip", "trim", "length_sec", "style", "layout", "music", "sync", "title", "overlay", "upload",
+    "name", "clip", "trim", "length_sec", "style", "layout", "intro", "music", "sync", "title", "overlay", "upload",
 }
 HISTORY_MAX = 300
 ACTIVITY_MAX = 200

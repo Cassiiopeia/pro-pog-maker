@@ -77,7 +77,8 @@ def analyze_music(project: str) -> dict:
     """Detect tempo, beats and drops of music.path."""
     p = _p(project)
     m = api.analyze_music_file(p, force=True)
-    return {"duration": m["duration"], "tempo": m["tempo"], "drops": m["drops"], "beats": len(m["beats"])}
+    return {"duration": m["duration"], "tempo": m["tempo"], "drops": m["drops"], "beats": len(m["beats"]),
+            "kick_strength": m.get("kick_strength"), "shorts_fit": m.get("shorts_fit")}
 
 
 @mcp.tool()
@@ -85,6 +86,13 @@ def recommend_music(limit: int = 10, region: str = "", resolve_urls: bool = Fals
     """Trending track candidates from public charts (iTunes RSS, optional YouTube API key, local folders)."""
     from ..music.recommend import recommend_music as rec
     return rec(limit, region or None, resolve_urls=resolve_urls)
+
+
+@mcp.tool()
+def search_music(query: str = "", mood: str = "montage", limit: int = 10) -> dict:
+    """Search what is popular NOW for a purpose via YouTube search. mood: montage (mad movie), phonk, kick (hard kick/bass drops), trending (shorts/tiktok viral), korean. Or a free-text query. The human picks; then fetch_music + analyze_music (adds drop, kick_strength, shorts_fit)."""
+    from ..music.recommend import search_music as sm
+    return sm(query, mood, limit)
 
 
 @mcp.tool()

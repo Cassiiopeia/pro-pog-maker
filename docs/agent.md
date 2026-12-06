@@ -15,7 +15,7 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 사람이 UI에서 바꾼 값은 자동으로 **잠금(🔒)** 된다. 에이전트의 `set_fields`/`resync`는 잠긴 경로를 덮어쓰지 않고 `skipped_locked`로 알려준다.
 
 ## 상태 파일 스키마 (`*.pogproject.json`)
-`clip.path/anchor` · `trim.start/end`(원본 초) · `length_sec` · `style`(A|B|C) · `layout`(template|blur|crop) ·
+`clip.path/anchor` · `trim.start/end`(원본 초) · `length_sec` · `style`(A|B|C) · `intro`(hook=1초 훅+되감기 | none=바로 본론) · `layout`(template|blur|crop) ·
 `music.path/url/title/volume` · `sync.offset_ms/drop_index/drop_time` · `title.tag/text/hook/candidates` · `overlay.*`(enabled, channel_name, handle, logo_path) ·
 `upload.*`(title, description, tags, privacy, publish_at, video_id) · `locks[]` · `analysis.*`(clip, music, timeline, style_reco; 계산값) ·
 `outputs.render/preview` · `requests[]` · `suggestions[]` · `history[]`(undo) · `activity[]` · `revision`.
@@ -34,6 +34,7 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 | lock | `lock/unlock <proj> <path>` | 잠금 |
 | analyze_clip / analyze_music | `analyze-clip` / `analyze-music` | 메타 / 비트·드랍 |
 | recommend_music | `recommend-music [--resolve]` | 차트 후보 (iTunes, YouTube API 키 선택, 로컬) |
+| search_music | `search-music [--mood montage\|phonk\|kick\|trending\|korean] [--query q]` | 지금 흥하는 곡을 용도별(매드무비·킥 강한 곡·쇼츠 유행)로 검색(YouTube) |
 | fetch_music | `fetch-music <url>` | yt-dlp 오디오 (개인 사용) |
 | auto_edit | `auto <proj>` / `make <clip> --music M` | 한 번에 초안 |
 | resync | `resync <proj> [--drop-index n]` | 현재(사람이 수정한) 상태 기준 드랍 싱크 재계산 |
@@ -58,3 +59,6 @@ Humans decide and nudge; the agent does the rest. UI, CLI and MCP all call the s
 
 ## LLM 제목 플러그인
 `pro_pog_maker.core.recommend.register_title_provider(fn)`; `fn(clip_dict, style, preset) -> [{tag,text,hook}]`. 기본은 오프라인 템플릿.
+
+## 음원 선택 팁
+`recommend_music`(차트) + `search_music`(용도별 검색) 후보를 사람에게 보여주고, 고른 곡을 `fetch_music` → `analyze_music`. 분석 결과의 `kick_strength`(킥 펀치감), `shorts_fit`, 드랍 위치로 최종 선택을 돕는다.

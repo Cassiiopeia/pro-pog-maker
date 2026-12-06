@@ -75,6 +75,8 @@ def main(argv=None):
 
     s = sub.add_parser("recommend-music", help="trending track candidates")
     s.add_argument("--limit", type=int, default=10); s.add_argument("--region"); s.add_argument("--resolve", action="store_true")
+    s = sub.add_parser("search-music", help="search what is popular now (mad movie / kick / trending / phonk / korean)")
+    s.add_argument("--mood", default="montage"); s.add_argument("--query", default=""); s.add_argument("--limit", type=int, default=10)
     s = sub.add_parser("fetch-music", help="download audio from a URL (yt-dlp, personal use)"); s.add_argument("url")
     s = sub.add_parser("demo-music", help="write a synthetic build-up+drop test track"); s.add_argument("out")
     sub.add_parser("ui", help="open the UI").add_argument("project", nargs="?")
@@ -135,7 +137,7 @@ def _run(a) -> int:
         p = _proj(a); _out(api.analyze_clip(p))
     elif c == "analyze-music":
         p = _proj(a); m = api.analyze_music_file(p, force=True)
-        _out({k: m[k] for k in ("path", "duration", "tempo", "drops")} | {"beats": len(m["beats"])})
+        _out({k: m.get(k) for k in ("path", "duration", "tempo", "drops", "kick_strength", "shorts_fit")} | {"beats": len(m["beats"])})
     elif c == "auto":
         p = _proj(a); _out(api.auto_edit(p))
     elif c == "resync":
@@ -167,6 +169,9 @@ def _run(a) -> int:
     elif c == "recommend-music":
         from .music.recommend import recommend_music
         _out(recommend_music(a.limit, a.region, resolve_urls=a.resolve))
+    elif c == "search-music":
+        from .music.recommend import search_music
+        _out(search_music(a.query, a.mood, a.limit))
     elif c == "fetch-music":
         from .music.recommend import fetch_music
         _out({"path": fetch_music(a.url)})

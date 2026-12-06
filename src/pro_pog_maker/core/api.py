@@ -69,6 +69,9 @@ def analyze_music_file(p: Project, force: bool = False) -> dict:
         return cur
     a = analyze_music(mp).to_dict()
     a["_mtime"] = stamp
+    from ..music.recommend import shorts_fit
+    top = a["drops"][0] if a["drops"] else None
+    a["shorts_fit"] = shorts_fit(a["tempo"], top and top["score"], top and top["time"], a.get("kick_strength"))
     p.set_derived("analysis.music", a)
     if not p.get("music.title"):
         p.set_derived("music.title", Path(mp).stem)
@@ -86,7 +89,7 @@ def plan(p: Project) -> Timeline:
         clip, ma["beats"], ma["drops"], style=p.get("style", "A"), length_sec=float(p.get("length_sec", 30)),
         trim=(p.get("trim.start"), p.get("trim.end")), offset_ms=float(p.get("sync.offset_ms", 0)),
         drop_index=int(p.get("sync.drop_index", 0)), drop_time=p.get("sync.drop_time"),
-        anchor=p.get("clip.anchor"), music_duration=ma.get("duration"),
+        anchor=p.get("clip.anchor"), music_duration=ma.get("duration"), intro=p.get("intro", "hook"),
     )
     p.set_derived("analysis.timeline", tl.to_dict())
     return tl

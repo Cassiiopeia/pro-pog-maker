@@ -282,6 +282,10 @@ class MainWindow(QMainWindow):
         for k, t in (("template", "채널 템플릿(검정+제목)"), ("blur", "블러 배경+16:9"), ("crop", "꽉찬 중앙 크롭")):
             self.layout_combo.addItem(t, k)
         gv.addWidget(add("레이아웃", self.layout_combo, "layout"))
+        self.intro_combo = QComboBox()
+        self.intro_combo.addItem("훅 1초 + 되감기", "hook")
+        self.intro_combo.addItem("인트로 없음 (바로 본론)", "none")
+        gv.addWidget(add("인트로", self.intro_combo, "intro"))
         self.len_s = QSlider(Qt.Horizontal)
         self.len_s.setRange(15, 45)
         self.len_lbl = QLabel("30s")
@@ -346,6 +350,7 @@ class MainWindow(QMainWindow):
         self.trim_b.valueChanged.connect(self._trim_label)
         self.style_combo.activated.connect(lambda i: self.set_h("style", self.style_combo.itemData(i)))
         self.layout_combo.activated.connect(lambda i: self.set_h("layout", self.layout_combo.itemData(i)))
+        self.intro_combo.activated.connect(lambda i: self.set_h("intro", self.intro_combo.itemData(i)))
         self.drop_combo.activated.connect(lambda i: self.set_h("sync.drop_index", i))
         self.ov_check.toggled.connect(lambda on: self.set_h("overlay.enabled", bool(on)))
         return w
@@ -476,6 +481,7 @@ class MainWindow(QMainWindow):
             self.offset_lbl.setText(f"{self.offset.value()} ms")
             self.style_combo.setCurrentIndex(max(0, self.style_combo.findData(p.get("style", "A"))))
             self.layout_combo.setCurrentIndex(max(0, self.layout_combo.findData(p.get("layout", "template"))))
+            self.intro_combo.setCurrentIndex(max(0, self.intro_combo.findData(p.get("intro", "hook"))))
             self.len_s.setValue(int(float(p.get("length_sec", 30))))
             clip = p.get("analysis.clip") or {}
             dur = float(clip.get("duration", 60) or 60)

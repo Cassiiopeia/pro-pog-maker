@@ -93,7 +93,7 @@ def resolve_youtube(query: str) -> dict | None:
     return None
 
 
-def shorts_fit(tempo: float | None, drop_strength: float | None, drop_time: float | None) -> float:
+def shorts_fit(tempo: float | None, drop_strength: float | None, drop_time: float | None, kick: float | None = None) -> float:
     """0..1 heuristic: shorts like 100-150 bpm, a clear drop, and a drop early enough to start the short there."""
     if tempo is None:
         return 0.5
@@ -101,7 +101,8 @@ def shorts_fit(tempo: float | None, drop_strength: float | None, drop_time: floa
     tempo_fit = max(0.0, 1 - abs(bpm - 128) / 60)
     drop_fit = drop_strength or 0.0
     pos_fit = 1.0 if drop_time and 8 <= drop_time <= 75 else 0.5
-    return round(0.35 * tempo_fit + 0.45 * drop_fit + 0.2 * pos_fit, 2)
+    kick_fit = 0.5 if kick is None else kick
+    return round(0.25 * tempo_fit + 0.35 * drop_fit + 0.15 * pos_fit + 0.25 * kick_fit, 2)
 
 
 def recommend_music(limit: int = 10, region: str | None = None, providers: list[str] | None = None,
@@ -152,3 +153,51 @@ def fetch_music(url: str, dest_dir: str | None = None) -> str:
     with yt_dlp.YoutubeDL(opts) as y:
         info = y.extract_info(url, download=True)
         return y.prepare_filename(info)
+
+
+# ---------- trend / purpose search (YouTube search via yt-dlp, no API key) ----------
+MOODS = {
+    "montage": ["league of legends montage music {year}", "gaming montage song drop {year}", "mad movie 매드무비 음악 {year}"],
+    "phonk": ["phonk gaming montage {year}", "bass boosted phonk drop {year}"],
+    "kick": ["hard kick drop edit audio {year}", "heavy bass drop gaming edit {year}"],
+    "trending": ["trending shorts song {year}", "tiktok viral song {year}", "요즘 유행 노래 쇼츠 {year}"],
+    "korean": ["요즘 유행하는 쇼츠 노래 {year}", "롤 매드무비 노래 {year}"],
+}
+
+
+def search_music(query: str = "", mood: str = "montage", limit: int = 10, region: str | None = None) -> dict:
+    """Search what is popular right now for a purpose (mad movie / kick-heavy / trending shorts).
+
+    Returns candidates with url, views, age, duration; rank = views per day (recency-weighted).
+    Needs network + yt-dlp. Candidates are references: fetch_music downloads one the human picked,
+    analyze_music then fills drop position / kick strength / shorts_fit.
+    """
+    import time
+    try:
+        import yt_dlp
+    except ImportError:
+        return {"candidates": [], "errors": {"yt_dlp": "not installed"}}
+    year = time.strftime("%Y")
+    queries = [query] if query else [q.format(year=year) for q in MOODS.get(mood, MOODS["montage"])]
+    seen, out, errors = set(), [], {}
+    opts = {"quiet": True, "skip_download": True, "extract_flat": True, "noplaylist": True}
+    with yt_dlp.YoutubeDL(opts) as y:
+        for q in queries:
+            try:
+                res = y.extract_info(f"ytsearch{max(limit, 8)}:{q}", download=False)
+            except Exception as e:  # noqa: BLE001
+                errors[q] = f"{type(e).__name__}: {e}"[:120]
+                continue
+            for e in res.get("entries") or []:
+                vid = e.get("id")
+                dur = e.get("duration") or 0
+                if not vid or vid in seen or dur < 60 or dur > 600:     # skip shorts/loops and long mixes
+                    continue
+                seen.add(vid)
+                views = e.get("view_count") or 0
+                out.append({"title": e.get("title"), "artist": e.get("channel") or e.get("uploader"), "url": f"https://www.youtube.com/watch?v={vid}",
+                            "duration": dur, "views": views, "query": q, "source": "youtube_search",
+                            "est_drop": None, "shorts_fit": 0.5})
+    out.sort(key=lambda c: -(c["views"] or 0))
+    return {"mood": mood, "queries": queries, "candidates": out[:limit], "errors": errors,
+            "hint": "human picks one -> fetch_music(url) -> analyze_music (drop, kick strength) -> set music.path"}

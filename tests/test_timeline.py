@@ -69,3 +69,11 @@ def test_no_drop_early_raises():
     c = _c([("KILL", 30.0)])
     with pytest.raises(PlanError):
         plan_timeline(c, BEATS, [{"time": 0.5, "score": 1.0}], style="A")
+
+
+@pytest.mark.parametrize("style", ["A", "B", "C"])
+def test_intro_none_starts_with_build(style):
+    c = _c([("DEATH", 50.0), ("KILL", 54.0)])
+    tl = plan_timeline(c, BEATS, DROPS, style=style, length_sec=30, intro="none")
+    assert not any(s.label.startswith("hook") or s.label == "rewind" for s in tl.segments)
+    assert abs(kill_frame_error(tl)) < 0.02 and tl.segments[0].out_start == 0

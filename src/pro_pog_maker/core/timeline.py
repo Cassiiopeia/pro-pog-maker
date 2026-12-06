@@ -93,8 +93,9 @@ def _nearest(arr: np.ndarray, t: float) -> int:
 def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: str = "A",
                   length_sec: float = 30.0, trim: tuple[float | None, float | None] = (None, None),
                   offset_ms: float = 0.0, drop_index: int = 0, drop_time: float | None = None,
-                  anchor: float | None = None, music_duration: float | None = None) -> Timeline:
+                  anchor: float | None = None, music_duration: float | None = None, intro: str = "hook") -> Timeline:
     style = style.upper()
+    hb, rbn = (HOOK_BEATS, REWIND_BEATS) if intro != "none" else (0, 0)   # intro 'none': straight into the build-up
     if style not in "ABC" or len(style) != 1:
         raise PlanError(f"unknown style {style}")
     B = np.asarray(beats, dtype=float)
@@ -125,7 +126,7 @@ def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: 
     j = None
     for dt in cand:
         jj = _nearest(B, dt)
-        if jj >= HOOK_BEATS + REWIND_BEATS + 3:
+        if jj >= hb + rbn + 3:
             j = jj
             break
     if j is None:
@@ -136,14 +137,14 @@ def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: 
     n = int(round(target_pre / P))
     n = min(n, j)
     avail = k - ts
-    nb = n - HOOK_BEATS - REWIND_BEATS
+    nb = n - hb - rbn
     speed_b = 1.0
     if avail < nb * P:
         speed_b = max(0.6, avail / (nb * P)) if avail > 0 else 0.6
         if avail < nb * P * speed_b - 1e-6:
             nb = max(3, int(avail / (P * speed_b)))
             notes.append("source before the kill is short: build-up shortened")
-        n = nb + HOOK_BEATS + REWIND_BEATS
+        n = nb + hb + rbn
     if nb < 3:
         raise PlanError("not enough footage before the kill")
     ms_idx = j - n
@@ -156,28 +157,28 @@ def plan_timeline(clip: ClipInfo, beats: list[float], drops: list[dict], style: 
     def add(kind, src_start, src_dur, out_dur, fx=None, label=""):
         segs.append(Segment(kind, round(src_start, 4), round(src_dur, 4), round(out_dur, 4), fx or {}, label))
 
-    # ---- hook ----
-    hook_out = out_at(ms_idx + HOOK_BEATS) - out_at(ms_idx)
-    if style == "A":
-        h0 = max(ts, k - 0.35)
-        add("play", h0, hook_out, hook_out, {"flash": 0.35}, "hook")
-        hook_end_src = h0 + hook_out
-    elif style == "B":
-        base = danger if danger is not None else k - 1.6
-        h0 = max(ts, base - 0.2)
-        add("play", h0, hook_out * 0.7, hook_out, {"tension": True, "flash": 0.25}, "hook-crisis")
-        hook_end_src = h0 + hook_out * 0.7
-    else:
-        h0 = max(ts, k - 0.15)
-        add("play", h0, hook_out * 0.55, hook_out, {"flash": 0.55, "punch": 0.2}, "hook-pog")
-        hook_end_src = h0 + hook_out * 0.55
-    # ---- rewind ----
-    rw_out = out_at(ms_idx + HOOK_BEATS + REWIND_BEATS) - out_at(ms_idx + HOOK_BEATS)
-    rw_src = min(rw_out * 6.0, max(hook_end_src - ts, 0.5))
-    add("reverse", max(ts, hook_end_src - rw_src), rw_src, rw_out, {"rewind": True, "flash": 0.2}, "rewind")
+    # ---- hook + rewind (skipped when intro == "none") ----
+    if hb:
+        hook_out = out_at(ms_idx + hb) - out_at(ms_idx)
+        if style == "A":
+            h0 = max(ts, k - 0.35)
+            add("play", h0, hook_out, hook_out, {"flash": 0.35}, "hook")
+            hook_end_src = h0 + hook_out
+        elif style == "B":
+            base = danger if danger is not None else k - 1.6
+            h0 = max(ts, base - 0.2)
+            add("play", h0, hook_out * 0.7, hook_out, {"tension": True, "flash": 0.25}, "hook-crisis")
+            hook_end_src = h0 + hook_out * 0.7
+        else:
+            h0 = max(ts, k - 0.15)
+            add("play", h0, hook_out * 0.55, hook_out, {"flash": 0.55, "punch": 0.2}, "hook-pog")
+            hook_end_src = h0 + hook_out * 0.55
+        rw_out = out_at(ms_idx + hb + rbn) - out_at(ms_idx + hb)
+        rw_src = min(rw_out * 6.0, max(hook_end_src - ts, 0.5))
+        add("reverse", max(ts, hook_end_src - rw_src), rw_src, rw_out, {"rewind": True, "flash": 0.2}, "rewind")
 
     # ---- build-up (source contiguous, ending exactly at k) ----
-    b0 = ms_idx + HOOK_BEATS + REWIND_BEATS
+    b0 = ms_idx + hb + rbn
     if style == "A":
         out_d = out_at(j) - out_at(b0)
         add("play", k - out_d * speed_b, out_d * speed_b, out_d, {"ramp": 0.07}, "build")

@@ -29,6 +29,7 @@ class MusicAnalysis:
     downbeats: list[float]
     drops: list[Drop] = field(default_factory=list)
     energy: list[float] = field(default_factory=list)   # 10 Hz normalised curve for UI
+    kick_strength: float = 0.0                           # 0..1: how punchy the low end hits on the beat
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -102,6 +103,15 @@ def detect_drops(energy_all, energy_low, frame_t, cand_times, max_drops=8, win=3
     return [Drop(time=round(t, 3), score=round(float(max(0.0, s / top)), 3)) for s, t in picked]
 
 
+def kick_strength(onset_low, beat_idx) -> float:
+    """Low-band onset on beats relative to the loudest onsets in the track (0..1)."""
+    if len(beat_idx) == 0 or onset_low.max() <= 0:
+        return 0.0
+    on = float(np.mean(onset_low[beat_idx]))
+    ref = float(np.percentile(onset_low, 99)) + 1e-9
+    return round(min(1.0, on / ref * 1.5), 3)
+
+
 def analyze_music(path: str) -> MusicAnalysis:
     y, sr = librosa.load(path, sr=SR, mono=True)
     duration = len(y) / sr
@@ -131,7 +141,7 @@ def analyze_music(path: str) -> MusicAnalysis:
     return MusicAnalysis(
         path=str(path), duration=round(duration, 3), tempo=round(float(tempo), 2),
         beats=[round(float(b), 4) for b in beats], downbeats=[round(float(b), 4) for b in down],
-        drops=drops, energy=[round(float(v), 3) for v in e],
+        drops=drops, energy=[round(float(v), 3) for v in e], kick_strength=kick_strength(onset_low, idx),
     )
 
 

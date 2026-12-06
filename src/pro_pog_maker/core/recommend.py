@@ -27,9 +27,52 @@ def clip_pattern(clip: ClipInfo) -> dict:
     danger = find_danger(clip, anchor)
     return {
         "anchor": anchor, "kills": len(clip.kills), "cluster_kills": n,
+        "cluster_span_sec": ainfo.get("cluster_span_sec", 0.0),
+        "death_to_kill_sec": None if danger is None else anchor - danger,
         "death_before_kill": danger is not None, "low_health": clip.trigger == "low_health_kill",
         "multikill": n >= 2 or clip.trigger == "multikill", "estimated": any(e.estimated for e in clip.events),
     }
+
+
+# Shorts-worthiness of a clip, 0..100: multikills and crisis -> reversal first (the owner's best-performing shorts)
+SCORE_SINGLE_KILL = 30
+SCORE_MULTIKILL_BASE, SCORE_PER_EXTRA_KILL = 50, 15     # 2 kills 65, 3 kills 80, 4+ kills 95
+SCORE_TIGHT_CLUSTER_BONUS = 5                            # average gap between the kills <= 2.5 s
+SCORE_LOOSE_CLUSTER_PENALTY = 10                         # average gap > 5 s: hard to cut into one burst
+SCORE_DEATH_THEN_KILL = 75
+SCORE_QUICK_REVERSAL_BONUS = 5                           # the kill <= 4 s after the death
+SCORE_LOW_HEALTH_KILL = 60
+SCORE_ESTIMATED_PENALTY = 20                             # events guessed from audio, not GG tags
+TIGHT_CLUSTER_GAP_SEC = 2.5
+LOOSE_CLUSTER_GAP_SEC = 5.0
+QUICK_REVERSAL_SEC = 4.0
+
+
+def clip_score(clip: ClipInfo) -> dict:
+    """{"score", "reasons"}: how well the clip fits a short (see the SCORE_* constants)."""
+    p = clip_pattern(clip)
+    n = p["cluster_kills"]
+    score, reasons = (SCORE_SINGLE_KILL, ["단일 킬"]) if n >= 1 else (0, ["킬 없음"])
+    if n >= 2:
+        score = SCORE_MULTIKILL_BASE + SCORE_PER_EXTRA_KILL * (min(n, 4) - 1)
+        reasons = [f"{n}연속 처치 ({p['cluster_span_sec']:.0f}초 안)"]
+        average_gap = p["cluster_span_sec"] / (n - 1)
+        if average_gap <= TIGHT_CLUSTER_GAP_SEC:
+            score += SCORE_TIGHT_CLUSTER_BONUS
+        elif average_gap > LOOSE_CLUSTER_GAP_SEC:
+            score -= SCORE_LOOSE_CLUSTER_PENALTY
+    if p["death_before_kill"]:
+        reversal = SCORE_DEATH_THEN_KILL + (SCORE_QUICK_REVERSAL_BONUS
+                                            if p["death_to_kill_sec"] <= QUICK_REVERSAL_SEC else 0)
+        score = max(score, reversal)
+        reasons.append(f"DEATH {p['death_to_kill_sec']:.0f}초 뒤 KILL (위기→반전)")
+    elif p["low_health"]:
+        score = max(score, SCORE_LOW_HEALTH_KILL)
+        reasons.append("저체력 킬")
+    if p["estimated"]:
+        score -= SCORE_ESTIMATED_PENALTY
+        reasons.append("이벤트 추정값")
+    return {"score": max(0, min(100, score)), "reasons": reasons}
 
 
 def recommend_style(clip: ClipInfo) -> dict:

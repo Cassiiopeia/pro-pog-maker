@@ -47,6 +47,8 @@ def main(argv=None):
     s.add_argument("--project"); s.add_argument("--out"); s.add_argument("--preview", action="store_true")
     s.add_argument("--no-render", action="store_true")
 
+    s = sub.add_parser("recommend-clips", help="clips ranked by shorts-worthiness (score, reasons, style)")
+    s.add_argument("folder", nargs="?"); s.add_argument("--limit", type=int, default=10); s.add_argument("--game")
     s = sub.add_parser("scan", help="list clips in a folder (default: clips_dir, or the GG Moments folder)")
     s.add_argument("folder", nargs="?")
     s.add_argument("--game"); s.add_argument("--limit", type=int, default=30)
@@ -127,6 +129,8 @@ def _run(a) -> int:
         if not a.no_render:
             out = api.render(p, preview=a.preview, out_path=a.out)
         _out({"project": str(proj), "render": out, "state": res["state"], "sync": api.sync_report(p)})
+    elif c == "recommend-clips":
+        _out(api.recommend_clips(a.folder, limit=a.limit, game=a.game))
     elif c == "scan":
         _out(api.scan_clips(a.folder, game=a.game, events_only=a.events_only, limit=a.limit, recursive=a.recursive))
     elif c == "probe":

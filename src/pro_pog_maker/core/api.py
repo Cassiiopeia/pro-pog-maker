@@ -14,7 +14,7 @@ from ..config import load_config, preset_for_game, save_config
 from .clip_folder import detect_clips_dir
 from .meta import ClipInfo, read_clip
 from .project import LockedError, Project  # noqa: F401  (LockedError: re-export)
-from .recommend import recommend_style, suggest_titles, default_description
+from .recommend import clip_score, recommend_style, suggest_titles, default_description
 from .timeline import Timeline, plan_timeline, kill_frame_error
 from . import ui_link
 
@@ -394,6 +394,25 @@ def scan_clips(folder: str | None, game: str | None = None, events_only: bool = 
     clips = find_clips(folder, game=game, events_only=events_only, limit=limit, recursive=recursive)
     return [{"path": c.path, "game": c.game, "date": c.date, "duration": round(c.duration, 1), "trigger": c.trigger,
              "events": [(e.type, round(e.t, 1)) for e in c.events]} for c in clips]
+
+
+def rank_clips(clips: list[ClipInfo]) -> list[tuple[ClipInfo, dict]]:
+    """(clip, clip_score) best first; ties -> more kills, then newer."""
+    scored = [(c, clip_score(c)) for c in clips]
+    return sorted(scored, key=lambda x: (x[1]["score"], len(x[0].kills), x[0].date), reverse=True)
+
+
+def recommend_clips(folder: str | None = None, limit: int = 10, game: str | None = None,
+                    recursive: bool = False) -> list[dict]:
+    """The most shorts-worthy clips with events (folder None: clips_dir()), with score, reasons and style."""
+    clips = find_clips(folder, game=game, events_only=True, recursive=recursive)
+    out = []
+    for clip, score in rank_clips(clips)[:limit]:
+        style = recommend_style(clip)
+        out.append({"path": clip.path, "date": clip.date, "duration": round(clip.duration, 1), "trigger": clip.trigger,
+                    "score": score["score"], "reasons": score["reasons"], "style": style["style"],
+                    "style_name": style["name"], "events": [(e.type, round(e.t, 1)) for e in clip.events]})
+    return out
 
 
 def probe_clip(path: str) -> dict:

@@ -635,6 +635,7 @@ needs:
         total: 40
         decision: port
         take: ["resumable_upload(): next_chunk 루프, RETRIABLE_STATUS_CODES, 지수 백오프"]
+        landed: "#25 src/pro_pog_maker/agent/upload.py::resumable_upload (Python 3, 성공 청크 뒤 오류 초기화 버그 수정)"
         why: "Google 개발자 문서의 코드 샘플은 Apache-2.0(사이트 정책). 원본은 Python 2(httplib)라 Python 3로 고쳐 이식."
       - repo: youtube/api-samples
         url: https://github.com/youtube/api-samples

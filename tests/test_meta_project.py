@@ -90,3 +90,33 @@ def test_set_rejects_derived_paths(tmp_path):
     p = Project.create(tmp_path / "c.pogproject.json")
     with pytest.raises(KeyError):
         p.set("analysis.music", {})
+
+
+def _fake_clip_project(tmp_path, style=None):
+    from pro_pog_maker.core import api
+    clip = tmp_path / "c.mp4"
+    clip.write_bytes(b"")
+    p = api.create_project(tmp_path / "s", str(clip), None, style)
+    info = ClipInfo(path=str(clip), game="League of Legends", duration=59, trigger="low_health_kill",
+                    events=[Event("DEATH", 50.0), Event("KILL", 54.0)])
+    p.set_derived("analysis.clip", info.to_dict())
+    return api, p
+
+
+def test_explicit_style_not_replaced_by_recommendation(tmp_path):
+    api, p = _fake_clip_project(tmp_path, style="A")
+    api.auto_edit(p)
+    assert p.get("style") == "A" and p.get("analysis.style_reco")["style"] == "B"
+
+
+def test_agent_chosen_style_kept(tmp_path):
+    api, p = _fake_clip_project(tmp_path)
+    p.set("style", "C", actor="agent")
+    api.auto_edit(p)
+    assert p.get("style") == "C"
+
+
+def test_recommendation_applied_when_no_choice(tmp_path):
+    api, p = _fake_clip_project(tmp_path)
+    api.auto_edit(p)
+    assert p.get("style") == "B"

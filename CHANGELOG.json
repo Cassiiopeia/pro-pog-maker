@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "lastUpdated": "2026-12-06T14:03:56Z",
+    "currentVersion": "0.2.0",
+    "projectType": "python",
+    "projectTypes": [
+      "python"
+    ],
+    "totalReleases": 1
+  },
+  "releases": [
+    {
+      "version": "0.2.0",
+      "project_type": "python",
+      "project_types": [
+        "python"
+      ],
+      "date": "2026-12-06",
+      "pr_number": 56,
+      "raw_summary": "## Summary by CodeRabbit\n\n## Release notes\n\n* **New features**\n  * Turn a game clip into a 9:16 short synced to a song's beat drop\n  * Read kill and death moments from SteelSeries GG clips\n  * Three edit styles: drop sync, near-death comeback, speed-ramp POG\n  * Title and style suggestions based on what happens in the clip\n  * Channel overlay with your own handle and layout\n  * Desktop app with preview and simple sliders for quick fixes\n  * Full control from the command line and from AI agents (MCP)\n  * Agent requests, suggestion cards, activity log and undo in the app\n  * Trending song suggestions for shorts\n  * YouTube upload, private by default\n  * Windows app that runs without installing ffmpeg\n\n* **Bug fixes**\n  * A chosen style is no longer replaced by the suggested one\n\n* **Documentation**\n  * Agent guide, agent skill and open-source harvest guide\n\n* **Other**\n  * Project setup: versioning, release workflow, issue templates, MIT license",
+      "parsed_changes": {
+        "new_features": {
+          "title": "New features",
+          "items": [
+            "Turn a game clip into a 9:16 short synced to a song's beat drop",
+            "Read kill and death moments from SteelSeries GG clips",
+            "Three edit styles: drop sync, near-death comeback, speed-ramp POG",
+            "Title and style suggestions based on what happens in the clip",
+            "Channel overlay with your own handle and layout",
+            "Desktop app with preview and simple sliders for quick fixes",
+            "Full control from the command line and from AI agents (MCP)",
+            "Agent requests, suggestion cards, activity log and undo in the app",
+            "Trending song suggestions for shorts",
+            "YouTube upload, private by default",
+            "Windows app that runs without installing ffmpeg"
+          ]
+        },
+        "bug_fixes": {
+          "title": "Bug fixes",
+          "items": [
+            "A chosen style is no longer replaced by the suggested one"
+          ]
+        },
+        "documentation": {
+          "title": "Documentation",
+          "items": [
+            "Agent guide, agent skill and open-source harvest guide"
+          ]
+        },
+        "other": {
+          "title": "Other",
+          "items": [
+            "Project setup: versioning, release workflow, issue templates, MIT license"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    }
+  ]
+}

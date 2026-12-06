@@ -26,7 +26,8 @@ pro-pog-maker ui                         # UI (클립 목록/드래그앤드롭,
 pro-pog-maker make 클립.mp4 --music 곡.mp3 --style B --out out.mp4   # 한 방에 렌더
 pro-pog-maker demo-music demo.wav        # 합성 테스트 곡(저작권 없음)
 ```
-Windows exe: `python scripts/build_exe.py` → `dist/PRO-POG-MAKER/PRO-POG-MAKER.exe` (인자 없으면 UI, `PRO-POG-MAKER.exe mcp` 는 MCP 서버).
+Windows exe: `python scripts/build_exe.py --zip` → `dist/PRO-POG-MAKER/PRO-POG-MAKER.exe` (+ `dist/PRO-POG-MAKER-win64.zip`). 인자 없으면 UI, `PRO-POG-MAKER.exe mcp` 는 MCP 서버, `doctor` 는 사용할 ffmpeg·인코더 확인.
+exe에는 **LGPL ffmpeg가 동봉**됩니다(`ffmpeg/` 폴더, LICENSE·소스 고지 포함) — 따로 설치할 필요 없음. 인코더는 libx264가 있으면 libx264, 없으면 libopenh264를 자동 사용(`config.json`의 `encoder`로 지정 가능).
 음악은 **직접 고른 파일**을 쓰세요. 앱은 저작권 곡을 포함·자동 다운로드하지 않습니다(`fetch_music`은 사용자가 고른 URL 개인 사용용).
 
 ## 에이전트 연결 (MCP / CLI)

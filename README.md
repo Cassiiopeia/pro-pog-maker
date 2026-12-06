@@ -48,6 +48,6 @@ mkdir -p ~/.claude/skills && cp -r skills/pro-pog-maker ~/.claude/skills/    # ì
 ---
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## Latest version : v0.1.0
+## Latest version : v0.2.0 (2026-12-06)
 
 [View the full version history](CHANGELOG.md)

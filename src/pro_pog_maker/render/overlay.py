@@ -6,7 +6,6 @@ with the Twitch address replaced by a YouTube handle.
 """
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 

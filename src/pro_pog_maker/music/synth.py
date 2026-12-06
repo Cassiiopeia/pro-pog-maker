@@ -10,11 +10,6 @@ import soundfile as sf
 SR = 44100
 
 
-def _env(n, a=0.002, d=0.15):
-    t = np.arange(n) / SR
-    return np.minimum(t / a, 1.0) * np.exp(-t / d)
-
-
 def kick(n=int(0.3 * SR)):
     t = np.arange(n) / SR
     f = 50 + 120 * np.exp(-t * 28)

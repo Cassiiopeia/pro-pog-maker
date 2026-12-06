@@ -7,12 +7,11 @@ import traceback
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, QThread, Signal, QUrl, QRectF
-from PySide6.QtGui import QColor, QPainter, QPen, QFont, QAction, QPixmap, QImage
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QImage
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
                                QListWidget, QListWidgetItem, QSlider, QComboBox, QLineEdit, QCheckBox, QFileDialog,
-                               QSplitter, QTabWidget, QToolButton, QProgressBar, QMessageBox, QGroupBox, QFormLayout,
-                               QPlainTextEdit)
+                               QSplitter, QTabWidget, QToolButton, QProgressBar, QMessageBox, QGroupBox)
 
 from ..config import config_dir, load_config, save_config
 from ..core import api
@@ -412,7 +411,6 @@ class MainWindow(QMainWindow):
     def commit(self):
         if not self.p:
             return
-        self.p.data["revision"] += 0
         self.p.save()
         self._mtime = self.p.mtime()
         self.refresh()
@@ -635,13 +633,12 @@ class MainWindow(QMainWindow):
         self._run_bg(lambda prog: api.auto_edit(self.p), lambda _r: (self.commit(), self.run_render(True)))
 
     def run_render(self, preview: bool):
-        if not self.p or self._busy and False:
+        if not self.p:
             return
         if not self.p.get("music.path"):
             self.pick_music()
             return
         self.statusBar().showMessage("렌더 중…")
-        self._busy = False
 
         def done(out):
             self.commit()

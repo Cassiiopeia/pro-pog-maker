@@ -1,49 +1,88 @@
 # PRO-POG-MAKER
 
-**게임 클립 → 유행곡 비트드랍에 킬을 정확히 맞춘 9:16 쇼츠 (60초 이하, 목표 25~38초).** 사람은 결정과 간단한 보정만, 나머지는 에이전트(MCP/CLI)가 한다.
+[![CI](https://github.com/Cassiiopeia/pro-pog-maker/actions/workflows/PROJECT-PYTHON-CI.yaml/badge.svg?branch=develop)](https://github.com/Cassiiopeia/pro-pog-maker/actions/workflows/PROJECT-PYTHON-CI.yaml)
+[![Release](https://img.shields.io/github/v/release/Cassiiopeia/pro-pog-maker?sort=semver)](https://github.com/Cassiiopeia/pro-pog-maker/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-> **EN:** PRO-POG-MAKER turns SteelSeries GG Moments clips (any game clip works) into 1080x1920 Shorts where the kill lands exactly on the drop of a song you choose. A human + agent harness: one project file, shared by a PySide6 UI, a CLI and an MCP server. MIT licensed.
+**Game clip in, 9:16 Short out — with the kill landing exactly on the beat drop.**
+게임 클립을 넣으면 유행곡 비트드랍에 킬이 정확히 떨어지는 9:16 쇼츠가 나옵니다.
 
-- Channel: https://www.youtube.com/@Cassiiopeia · License: [MIT](LICENSE) · 출처/Third-party: [THIRD_PARTY.md](THIRD_PARTY.md) · 에이전트 문서: [docs/agent.md](docs/agent.md)
+<p align="center"><img src="docs/media/demo.gif" width="270" alt="Demo: a League of Legends multikill cut so the kills hit the drop (style C, speed-ramp)"></p>
+<p align="center"><sub>Demo output, style C (speed-ramp POG), around the drop. The GIF is silent; the real output carries the song.</sub></p>
 
-![UI](docs/screenshots/ui_edit.png)
+[English](#english) · [한국어](#한국어) · [Download (Windows)](https://github.com/Cassiiopeia/pro-pog-maker/releases/latest) · [Agent guide](docs/agent.md) · [Contributing](CONTRIBUTING.md)
 
-## 기능
-- GG Moments 메타(`STEELSERIES_META*`)에서 KILL/DEATH/trigger를 읽음. 태그 없으면 오디오 피크로 하이라이트 추정.
-- 음악 비트·드랍 검출(librosa), 킬을 드랍 비트에 정렬(오차 < 0.01s), 첫 1초 훅 → 되감기 → 3초 안에 첫 비트.
-- 스타일 3종: **A 드랍싱크**, **B 위기→반전**(DEATH/low_health 앞세움), **C 스피드램프 POG**(슬로모·프리즈·줌펀치·비트 플래시).
-- 레이아웃: 채널 템플릿(검정+제목+채널표기), 블러 배경, 꽉찬 크롭. 채널 오버레이 기본 `youtube.com/@Cassiiopeia` (설정에서 변경).
-- 인트로 옵션: 훅 1초+되감기(기본) 또는 `intro=none`(바로 본론).
-- 음원: 차트 추천 + 용도별 검색(`search-music`: 매드무비/킥/phonk/유행) + 분석 후 `kick_strength`·`shorts_fit`.
-- 구성/길이/제목 추천(주장형 템플릿, 오프라인), 음원 추천(공개 차트 플러그인), YouTube 업로드(기본 private, dry-run).
-- 잠금(🔒)·변경 이력·undo·요청 큐·제안 카드: 사람 보정은 에이전트 `resync`가 덮어쓰지 않음.
+---
 
-## 설치 / 사용
-필수: Python 3.10+, **ffmpeg**(PATH 또는 `%APPDATA%\pro-pog-maker\config.json`의 `ffmpeg`).
+## English
+
+PRO-POG-MAKER reads SteelSeries GG Moments clips (any game clip works), finds the kill, finds the drop of a song you pick, and renders a 1080×1920 Short where the two meet on the same frame. You make the decisions and small fixes in a desktop app; an agent (MCP server or CLI) can do the rest on the same project file.
+
+### Quick start
+- **Windows:** download `PRO-POG-MAKER-win64-vX.Y.Z.zip` from [Releases](https://github.com/Cassiiopeia/pro-pog-maker/releases/latest), unzip, run `PRO-POG-MAKER.exe`. ffmpeg is included.
+- **From source** (Python 3.10+, ffmpeg on `PATH`):
 ```
 pip install -e ".[all]"
-pro-pog-maker ui                         # UI (클립 목록/드래그앤드롭, 음악 선택 → 자동 초안)
-pro-pog-maker make 클립.mp4 --music 곡.mp3 --style B --out out.mp4   # 한 방에 렌더
-pro-pog-maker demo-music demo.wav        # 합성 테스트 곡(저작권 없음)
+pro-pog-maker ui                                            # desktop app: pick a clip and a song
+pro-pog-maker make clip.mp4 --music song.mp3 --style B --out short.mp4   # one-shot render
+pro-pog-maker demo-music demo.wav                           # copyright-free test track
 ```
-Windows exe: `python scripts/build_exe.py --zip` → `dist/PRO-POG-MAKER/PRO-POG-MAKER.exe` (+ `dist/PRO-POG-MAKER-win64.zip`). 인자 없으면 UI, `PRO-POG-MAKER.exe mcp` 는 MCP 서버, `doctor` 는 사용할 ffmpeg·인코더 확인.
-exe에는 **LGPL ffmpeg가 동봉**됩니다(`ffmpeg/` 폴더, LICENSE·소스 고지 포함) — 따로 설치할 필요 없음. 인코더는 libx264가 있으면 libx264, 없으면 libopenh264를 자동 사용(`config.json`의 `encoder`로 지정 가능).
-음악은 **직접 고른 파일**을 쓰세요. 앱은 저작권 곡을 포함·자동 다운로드하지 않습니다(`fetch_music`은 사용자가 고른 URL 개인 사용용).
 
-## 에이전트 연결 (MCP / CLI)
+### What it does
+- Reads KILL/DEATH events and the trigger from GG Moments metadata; without tags it estimates the highlight from the audio.
+- Detects beats and drops (librosa) and puts the anchor kill on the drop beat. Three styles: **A** drop sync, **B** near-death comeback, **C** speed-ramp POG.
+- Suggests style, length (25–38 s works best) and titles; recommends trending songs; connects to YouTube with one button and uploads as **private** by default.
+- Human edits are locked: agent re-syncs never overwrite them. History, undo, request queue and suggestion cards connect you and the agent.
+
+### How it works
+```
+clip ──► kill times ──┐
+                      ├──► timeline (hook ► rewind ► build-up ► DROP = kill ► tail) ──► ffmpeg ──► 1080×1920 mp4
+song ──► beats, drops ┘
+```
+The planner lines the kill up with the drop to about one frame; `pytest tests/test_timeline.py` checks every style and offset (`kill_frame_error` under 0.02 s on a 128 bpm beat grid).
+
+### Agents (MCP / CLI)
 ```
 claude mcp add pro-pog-maker -- python -m pro_pog_maker.agent.mcp_server
-mkdir -p ~/.claude/skills && cp -r skills/pro-pog-maker ~/.claude/skills/    # 스킬 설치
 ```
-도구·CLI 표, 상태 스키마, 협업 루프: [docs/agent.md](docs/agent.md). 주요 도구: `create_project, recommend_music, auto_edit, set_fields, resync, render, open_in_ui, ask_user, get_pending_requests, suggest, upload_short`.
+Tool list, state schema and the collaboration loop: [docs/agent.md](docs/agent.md).
 
-## 설정
-`%APPDATA%\pro-pog-maker\config.json`(없어도 됨, 앱이 만듦): `clips_dir`(비어 있으면 SteelSeries GG Moments 저장 폴더를 자동으로 찾아 채움), `output_dir, fps, layout, overlay{channel_name,handle,logo_path}, recommend{region,youtube_api_key}`. 게임별 프리셋: `presets/*.json`(챔피언·역할·제목 템플릿) — 같은 폴더(사용자 설정 dir의 `presets/`)에 추가하면 다른 게임도 지원.
+### Settings
+`%APPDATA%\pro-pog-maker\config.json` (created by the app). The channel shown on the video comes from the YouTube channel you connect; until then no channel is drawn. Game presets live in `presets/*.json`.
 
-## 로드맵 / Known limits
-- 음원 추천의 "추정 드랍·쇼츠 적합도"는 곡을 받은 뒤 분석해야 채워짐(차트 API는 오디오를 주지 않음). TikTok/Spotify 차트는 공개 API 부재로 미구현(플러그인 자리만).
-- 킬 이후 영상이 짧은 클립은 슬로 리플레이로 채움. 비트가 불규칙한 곡은 드랍 후보를 UI에서 고르기.
-- 게임 소리 믹싱, 자막, 다중 클립 합치기, 실제 YouTube 업로드 E2E(계정 연결 후)는 후속.
+### Limits
+Chart APIs give no audio, so drop position and "shorts fit" appear after a song is downloaded and analysed. Game-sound mixing, subtitles and multi-clip edits are not there yet.
+
+---
+
+## 한국어
+
+사람은 결정과 간단한 보정만, 나머지는 에이전트(MCP/CLI)가 같은 프로젝트 파일에서 합니다.
+
+### 시작하기
+- **Windows:** [Releases](https://github.com/Cassiiopeia/pro-pog-maker/releases/latest)에서 `PRO-POG-MAKER-win64-vX.Y.Z.zip`을 받아 풀고 `PRO-POG-MAKER.exe` 실행(ffmpeg 포함).
+- **소스:** Python 3.10+, ffmpeg. 위 Quick start 명령과 같습니다. `doctor` 명령은 사용할 ffmpeg·인코더를 보여 줍니다.
+
+![편집 화면](docs/screenshots/ui_edit.png)
+
+### 기능
+- GG Moments 메타(`STEELSERIES_META*`)에서 KILL/DEATH/trigger를 읽고, 태그가 없으면 오디오 피크로 하이라이트를 추정합니다.
+- 비트·드랍 검출(librosa), 킬을 드랍 비트에 정렬(약 한 프레임, 테스트 기준 오차 0.02초 미만), 첫 1초 훅 → 되감기 → 3초 안에 첫 비트.
+- 스타일 3종: **A 드랍싱크**, **B 위기→반전**, **C 스피드램프 POG**. 레이아웃: 채널 템플릿·블러 배경·꽉찬 크롭.
+- 채널 표기는 연결한 YouTube 채널의 이름·@핸들을 자동으로 씁니다. 연결 전에는 채널 표기를 그리지 않습니다.
+- 음원: 차트 추천 + 용도별 검색(매드무비/킥/phonk/유행), 분석 후 `kick_strength`·`shorts_fit`.
+- 잠금·변경 이력·되돌리기·요청 큐·제안 카드·에이전트 질문 카드: 사람 보정은 에이전트가 덮어쓰지 않습니다.
+- YouTube는 앱에서 버튼 한 번으로 연결하고, 업로드는 기본 비공개(private).
+
+![에이전트 화면](docs/screenshots/ui_agent.png)
+
+### 에이전트 연결
+`claude mcp add pro-pog-maker -- python -m pro_pog_maker.agent.mcp_server`, 스킬: `cp -r skills/pro-pog-maker ~/.claude/skills/`. 자세한 표: [docs/agent.md](docs/agent.md).
+
+### 음악과 라이선스
+음악은 **직접 고른 파일**을 쓰세요. 앱은 저작권 곡을 포함하거나 자동으로 내려받지 않습니다(`fetch_music`은 사용자가 고른 URL을 개인 용도로). 코드는 MIT, 가져온 코드·폰트·아이콘 출처는 [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ---
 

@@ -566,6 +566,7 @@ needs:
         total: 43
         decision: port
         take: ["app/services/llm.py: build_social_metadata_prompt, _parse_social_metadata, _fallback_social_metadata, _normalize_hashtags, _clamp_text"]
+        landed: "#24 src/pro_pog_maker/core/social_meta.py + api.metadata_prompt/apply_metadata + MCP 도구 2개 (앱은 LLM 없음: 에이전트가 프롬프트를 돌림)"
         why: "제목·캡션·해시태그를 JSON으로 받는 프롬프트 + 파서 + LLM 실패 시 폴백까지 한 세트. 플랫폼별 길이 제한 표도 있다."
       - repo: RayVentura/ShortGPT
         url: https://github.com/RayVentura/ShortGPT
@@ -576,6 +577,7 @@ needs:
         total: 35
         decision: port
         take: ["shortGPT/prompt_templates/yt_title_description.yaml (80자 제목, 이모지 2개 제한 규칙)"]
+        landed: "#24 규칙(이모지 2개, 짧은 훅)만 social_meta.build_prompt·limit_emojis에 합침"
         why: "YAML 프롬프트 하나만 가져오면 된다. 규칙 문구를 우리 템플릿에 합친다."
       - repo: FujiwaraChoki/MoneyPrinter
         url: https://github.com/FujiwaraChoki/MoneyPrinter

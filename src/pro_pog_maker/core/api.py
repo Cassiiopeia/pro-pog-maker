@@ -212,6 +212,38 @@ def pick_title(p: Project, index: int, actor: str = "human") -> dict:
     return c
 
 
+# ---------- upload metadata (LLM prompt the agent runs, see core/social_meta.py) ----------
+def metadata_prompt(p: Project, language: str = "ko") -> dict:
+    """Prompt for the agent's own LLM: title, description and hashtags for this short. Changes nothing."""
+    from . import social_meta
+    clip = p.get("analysis.clip") or clip_info(p).to_dict()
+    song = p.get("music.title") or ""
+    ctx = social_meta.clip_context(clip, p.get("style", "A"), song)
+    return {"prompt": social_meta.build_prompt(ctx, language, p.get("overlay.handle", "")),
+            "next": "run the prompt with your model, then apply_metadata(response)"}
+
+
+def apply_metadata(p: Project, response: str, actor: str = "agent") -> dict:
+    """Parse the model's answer into upload.title / description / tags. Unusable answers fall back to the
+    template title, so upload fields are never left empty. Human-locked upload fields are kept."""
+    from . import social_meta
+    clip = clip_info(p)
+    try:
+        meta, error = social_meta.parse_response(response), None
+    except ValueError as e:
+        title = f"{p.get('title.tag', '')} {p.get('title.text', '')}".strip()
+        desc, _tags = default_description(p.get("title") or {}, clip, p.get("overlay.handle", ""))
+        meta, error = social_meta.fallback_metadata(title, desc.split("\n")[0], clip.game), str(e)
+    handle = p.get("overlay.handle", "")
+    description = "\n\n".join(x for x in (meta["description"], handle, " ".join(meta["hashtags"])) if x)
+    res = p.set_many({"upload.title": meta["title"], "upload.description": description,
+                      "upload.tags": [t.lstrip("#") for t in meta["hashtags"]]},
+                     actor=actor, summary=f"upload metadata -> {meta['title']}")
+    p.save()
+    return {"metadata": meta, "used_fallback": error is not None, "error": error,
+            "applied": list(res["applied"]), "skipped_locked": list(res["skipped_locked"])}
+
+
 # ---------- render ----------
 def output_dir(p: Project) -> Path:
     cfg = load_config()

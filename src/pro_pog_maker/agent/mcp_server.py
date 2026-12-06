@@ -109,6 +109,18 @@ def pick_title(project: str, index: int) -> dict:
 
 
 @mcp.tool()
+def metadata_prompt(project: str, language: str = "ko") -> dict:
+    """Prompt for YOUR model: upload title/description/hashtags from the clip facts. Run it, then apply_metadata."""
+    return api.metadata_prompt(_p(project), language)
+
+
+@mcp.tool()
+def apply_metadata(project: str, response: str) -> dict:
+    """Store your model's JSON answer as upload title/description/tags (bad answers fall back to the template)."""
+    return api.apply_metadata(_p(project), response, actor="agent")
+
+
+@mcp.tool()
 def render(project: str, preview: bool = False) -> dict:
     """Render the short (1080x1920 mp4; preview=true gives 540x960 fast)."""
     return {"output": api.render(_p(project), preview=preview)}

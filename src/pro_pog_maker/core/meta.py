@@ -124,24 +124,42 @@ def _game_from_name(name: str) -> str:
 def read_clip(path: str | Path, estimate_if_missing: bool = True) -> ClipInfo:
     info = clip_info_from_probe(str(path), ffprobe_json(str(path)))
     if estimate_if_missing and not info.kills:
-        est = estimate_highlight(str(path), info.duration)
-        if est is not None:
-            info.events.append(Event("KILL", est, estimated=True))
-            info.events.sort(key=lambda e: e.t)
+        times = estimate_kills_from_template(str(path))
+        if not times:
+            est = estimate_highlight(str(path), info.duration)
+            times = [est] if est is not None else []
+        for t in times:
+            info.events.append(Event("KILL", t, estimated=True))
+        info.events.sort(key=lambda e: e.t)
     return info
 
 
+def estimate_kills_from_template(path: str, template_path: str | None = None, min_score: float = 7.0) -> list[float]:
+    """Kills by a user-supplied kill-sound sample (config `kill_sound`, a short wav cut from one clip).
+
+    Opt-in: on League clips a fixed template found 1-3% of tagged kills (the sound is buried in the mix
+    and differs by champion), so it only helps games with one distinct kill/headshot sound.
+    """
+    from ..config import load_config
+    tp = template_path or (load_config().get("kill_sound") or "")
+    if not tp or not Path(tp).exists():
+        return []
+    try:
+        from .audio_match import find_template, load_audio, load_game_audio
+        hits = find_template(load_game_audio(path), load_audio(tp, track=None), min_score=min_score)
+    except Exception:
+        return []
+    return [t for t, _z in hits]
+
+
 def estimate_highlight(path: str, duration: float) -> float | None:
-    """Fallback when a clip has no KILL tag: loudest sudden rise in the audio track."""
+    """Fallback when a clip has no KILL tag: loudest sudden rise in the game audio track."""
     import numpy as np
     try:
-        raw = subprocess.run(
-            [find_tool("ffmpeg"), "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
-            capture_output=True, timeout=120,
-        ).stdout
+        from .audio_match import load_game_audio
+        y = load_game_audio(path, sr=8000)
     except Exception:
         return None
-    y = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
     if y.size < 8000:
         return None
     win = 2000  # 0.25 s

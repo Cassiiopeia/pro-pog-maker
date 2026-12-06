@@ -8,12 +8,13 @@
 PRO-POG-MAKER is MIT. 아래 표시는 각 저장소를 `git clone --depth 1` 해서 **LICENSE 파일을 직접 열어 확인**한 결과입니다
 (확인일 2026-12-06). / License files were opened and verified in the cloned repos on 2026-12-06.
 
-## 코드를 가져온(수정 포함) 프로젝트 / Code adapted (MIT)
+## 코드를 가져온(수정 포함) 프로젝트 / Code adapted (MIT, Apache-2.0)
 
 | Project | License / Copyright | What we took | Where in this repo |
 |---|---|---|---|
 | [devbret/av-sync](https://github.com/devbret/av-sync) | MIT — Copyright (c) 2025 Bret Bernhoft | `avsync/beats.py`: `superflux_onset_env`, `track_beats` (옥타브 폴딩 포함), `_complete_beat_grid` → 비트 격자 복원. 이름·타입 힌트만 정리하고 로직은 동일. / beat grid logic, lightly refactored | `src/pro_pog_maker/music/beats.py` (functions `superflux_onset_env`, `track_beats`, `complete_beat_grid`) |
 | [ZiadAbdelkarim/beat-synced-edit](https://github.com/ZiadAbdelkarim/beat-synced-edit) | MIT — Copyright (c) 2026 Ziad Abdelkarim | `vertical_style.py` `fit_filter`: cover/contain 세로 맞춤 ffmpeg 필터 식, 그리고 "구간별 trim → concat → 음악 입히기"(`render_edit.py`)의 EDL 구조 아이디어. 필터 식을 우리 레이아웃(템플릿/블러/크롭)에 맞게 재작성. / ffmpeg cover-fit filter expression + EDL render structure | `src/pro_pog_maker/render/layout.py` (`fit_chain`), `render/ffmpeg_render.py` |
+| [bbc/audio-offset-finder](https://github.com/bbc/audio-offset-finder) @6b8b12b | Apache-2.0 — Copyright (c) 2014-24 British Broadcasting Corporation (NOTICE 파일 없음) | `audio_offset_finder/audio_offset_finder.py`: `mfcc`, `std_mfcc` 그대로, `cross_correlation`은 "짧은 템플릿이 긴 클립 안에 있는" 절반만 남겨 `template_correlation`으로 변경. 최고점 1개 대신 표준점수 피크 전부를 이벤트로 (#15) | `src/pro_pog_maker/core/audio_match.py` (`mfcc`, `std_mfcc`, `template_correlation`, `find_template`) |
 
 ## 아이디어만 참고(코드 복사 없음) / Ideas only, no code copied (MIT)
 

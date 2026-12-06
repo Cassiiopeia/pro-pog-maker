@@ -110,3 +110,15 @@ def test_reading_while_another_thread_saves_never_fails(tmp_path):
     for t in threads:
         t.join(timeout=60)
     assert not errors, errors
+
+
+def test_log_line_from_another_process_survives_a_stale_save(tmp_path):
+    path = make(tmp_path)
+    ui, agent = Project.load(path), Project.load(path)
+    agent.log("[answer] which song? -> REDRED")
+    agent.save()
+    ui.set("music.volume", 0.4, actor="human")
+    ui.save()
+    final = Project.load(path)
+    assert "[answer] which song? -> REDRED" in [a["text"] for a in final.get("activity")]
+    assert final.get("music.volume") == 0.4

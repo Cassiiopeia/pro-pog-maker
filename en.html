@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRO-POG-MAKER: game clip in, 9:16 Short out, kill on the beat drop</title>
+<meta name="description" content="A desktop app and agent tools that read a game clip, find the kill and the drop of a song you pick, and render a 1080×1920 Short where the two meet on the same frame">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PRO-POG-MAKER: game clip in, 9:16 Short out, kill on the beat drop">
+<meta property="og:description" content="A desktop app and agent tools that read a game clip, find the kill and the drop of a song you pick, and render a 1080×1920 Short where the two meet on the same frame">
+<link rel="alternate" hreflang="ko" href="https://cassiiopeia.github.io/pro-pog-maker/"><link rel="alternate" hreflang="en" href="https://cassiiopeia.github.io/pro-pog-maker/en.html">
+<link rel="icon" href="img/mark.svg">
+<link rel="preload" as="font" type="font/woff2" href="img/manrope-latin.woff2" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+<style>:root{--accent:#c92a2a;--accent-deep:#a51d1d;--tint:#fde4e4;--ring:#fbd2d2}</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap">
+  <a class="brand" href="#top"><img width="40" height="40" src="img/mark.svg" alt="">PRO-POG-MAKER</a>
+  <nav aria-label="On this page"><a href="#features">Features</a><a href="#start">Get started</a><a href="#styles">Styles</a><a href="#faq">FAQ</a><a href="https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md">Docs <span aria-hidden="true">↗</span></a></nav>
+  <nav aria-label="Other pages"><a href="./" hreflang="ko" lang="ko">한국어</a><a class="pill" href="https://github.com/Cassiiopeia/pro-pog-maker">GitHub <span aria-hidden="true">↗</span></a></nav>
+</header>
+<main id="main">
+  <section class="hero wrap">
+    <div class="pitch">
+      <p class="tag">Game clip to 9:16 Short</p>
+      <h1>The kill lands<br><em>on the drop<svg viewBox="0 0 253 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 17Q128 -3 248 10Q173 9 123 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/></svg></em> exactly</h1>
+      <p class="lead">Drop in a game clip, pick a song, and get a 1080×1920 Short where the kill and the drop meet on the same frame. You make the decisions and small fixes in a desktop app; an agent (MCP server or CLI) does the rest on the same project file.</p>
+      <div class="actions"><a class="pill" href="https://github.com/Cassiiopeia/pro-pog-maker/releases/latest">Download for Windows <span aria-hidden="true">↗</span></a><a href="https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md">Read the agent guide <span aria-hidden="true">↗</span></a></div>
+    </div>
+    <div class="stage"><div class="tape"></div><figure class="win paper"><figcaption><i></i><i></i><i></i><span>terminal</span></figcaption><pre><code><span class="mu"># one clip, one song, one style</span>
+pro-pog-maker <span class="ac">make</span> clip.mp4 \
+  --music song.mp3 \
+  --style <span class="ac">B</span> --out short.mp4</code></pre></figure><figure class="win ink"><figcaption><i></i><i></i><i></i><span>timeline</span></figcaption><pre><code>hook ► rewind ► build-up
+  ► <span class="ac">DROP = kill</span> ► tail
+<span class="ok">kill_frame_error &lt; 0.02 s</span>
+<span class="mu">→ ffmpeg → 1080×1920 mp4</span></code></pre></figure><svg class="sparks" aria-hidden="true" viewBox="0 0 88 96"><path fill="#ffca32" stroke="#171722" stroke-width="3" d="M38 5Q41 39 71 44Q39 49 35 83Q31 49 4 44Q34 39 38 5Z"/><path fill="var(--accent)" d="M71 60Q73 75 88 77Q74 80 71 95Q68 80 54 77Q69 74 71 60Z"/></svg><svg class="rays" aria-hidden="true" viewBox="0 0 82 68"><path d="m10 38 4-31m12 34L51 9M40 54l35-8" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"/></svg></div>
+  </section>
+  <section class="say"><div class="wrap quote"><span class="badge" aria-hidden="true">P</span><blockquote>The UI, the CLI and MCP all call the same core API on one project file.</blockquote></div></section>
+  <section id="features" class="wrap">
+    <div class="intro"><h2>You decide, it lines things up</h2><p class="lead">Clip analysis, drop sync, rendering and upload prep all happen on one project file.</p></div>
+    <div class="cards"><article class="card"><b aria-hidden="true">01</b><h3>Finds the kill</h3><p>Reads KILL and DEATH events and the trigger from GG Moments metadata (<code>STEELSERIES_META*</code>). Without tags it estimates the highlight from the audio.</p></article><article class="card"><b aria-hidden="true">02</b><h3>Kill on the drop beat</h3><p>Detects beats and drops with librosa and puts the anchor kill on the drop beat, to about one frame. <code>kill_frame_error</code> stays under 0.02 s on a 128 bpm grid in the tests.</p></article><article class="card"><b aria-hidden="true">03</b><h3>Three styles, three layouts</h3><p><b>A</b> drop sync, <b>B</b> near-death comeback, <b>C</b> speed-ramp POG. Layouts: channel template, blurred background or full crop.</p></article><article class="card"><b aria-hidden="true">04</b><h3>Songs and titles suggested</h3><p>Suggests style, length (25–38 s works best) and titles, and recommends trending songs. After a song is analysed you see <code>kick_strength</code> and <code>shorts_fit</code>.</p></article><article class="card"><b aria-hidden="true">05</b><h3>Your edits stay locked</h3><p>Values you change in the UI are locked: agent re-syncs never overwrite them. History, undo, a request queue and suggestion cards connect you and the agent.</p></article><article class="card"><b aria-hidden="true">06</b><h3>Agents and YouTube</h3><p>An agent does the same work through the MCP server or the CLI. YouTube connects with one button in the app, and uploads are <b>private</b> by default.</p></article></div>
+  </section>
+  <section id="start">
+    <div class="wrap chapter">
+      <div><h2>Get started</h2><p class="lead">Find the latest version on <a href="https://github.com/Cassiiopeia/pro-pog-maker/releases/latest">Releases</a>. What changed is in the <a href="https://github.com/Cassiiopeia/pro-pog-maker/blob/main/CHANGELOG.md">changelog</a>.</p></div>
+      <ol><li><h3>On Windows, download and run</h3><p>Download <code>PRO-POG-MAKER-win64-vX.Y.Z.zip</code> from <a href="https://github.com/Cassiiopeia/pro-pog-maker/releases/latest">Releases</a>, unzip it and run <code>PRO-POG-MAKER.exe</code>. ffmpeg is included.</p></li><li><h3>Or install from source</h3><p>Needs Python 3.10+ and ffmpeg on <code>PATH</code>. The <code>doctor</code> command shows which ffmpeg and encoder will be used.</p><div class="switch" role="group" aria-label="Pick a format"><label><input type="radio" name="tab1" value="0" checked><span>Install</span></label><label><input type="radio" name="tab1" value="1"><span>Check</span></label></div><div class="command"><code data-tab="0">pip install -e &quot;.[all]&quot;</code><code data-tab="1">pro-pog-maker doctor</code><button type="button" hidden>Copy</button></div><small role="status"></small></li><li><h3>Add a clip and a song</h3><p>Pick them in the desktop app, or render in one line.</p><div class="switch" role="group" aria-label="Pick a format"><label><input type="radio" name="tab2" value="0" checked><span>Desktop app</span></label><label><input type="radio" name="tab2" value="1"><span>One-shot render</span></label><label><input type="radio" name="tab2" value="2"><span>Test track</span></label></div><div class="command"><code data-tab="0">pro-pog-maker ui</code><code data-tab="1">pro-pog-maker make clip.mp4 --music song.mp3 --style B --out short.mp4</code><code data-tab="2">pro-pog-maker demo-music demo.wav</code><button type="button" hidden>Copy</button></div><small role="status"></small></li><li><h3>Connect an agent</h3><p>Tool list, state schema and the collaboration loop are in the <a href="https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md">agent guide</a>.</p><div class="switch" role="group" aria-label="Pick a format"><label><input type="radio" name="tab3" value="0" checked><span>MCP</span></label><label><input type="radio" name="tab3" value="1"><span>Skill</span></label></div><div class="command"><code data-tab="0">claude mcp add pro-pog-maker -- python -m pro_pog_maker.agent.mcp_server</code><code data-tab="1">cp -r skills/pro-pog-maker ~/.claude/skills/</code><button type="button" hidden>Copy</button></div><small role="status"></small></li></ol>
+    </div>
+  </section>
+  <section id="styles" class="wrap chapter"><div><h2>Styles and output</h2><p class="lead">Pick a style and the planner builds the timeline: hook, rewind, build-up, drop, tail.</p></div><div><table><thead><tr><th scope="col">Item</th><th scope="col">What you get</th></tr></thead><tbody><tr><th scope="row">Style A</th><td><span class="ac">Drop sync</span></td></tr><tr><th scope="row">Style B</th><td><span class="ac">Near-death comeback</span></td></tr><tr><th scope="row">Style C</th><td><span class="ac">Speed-ramp POG</span></td></tr><tr><th scope="row">Best length</th><td><span class="ok">25–38 s</span></td></tr><tr><th scope="row">Output</th><td><span class="ok">1080×1920 mp4</span></td></tr><tr><th scope="row">YouTube upload</th><td><span class="ok">Private by default</span></td></tr><tr><th scope="row">Game-sound mixing, subtitles, multi-clip edits</th><td><span class="warn">Not yet</span></td></tr></tbody></table><p class="reads">See a sample in the <a href="https://github.com/Cassiiopeia/pro-pog-maker#readme">demo GIF</a> at the top of the README (style C, silent).</p></div></section>
+  <section class="wrap chapter" id="faq">
+    <h2>Questions</h2>
+    <div><details><summary>Does it need GG Moments clips?</summary><p>Any game clip works. With GG Moments metadata it reads the KILL and DEATH times; without tags it estimates the highlight from the audio.</p></details><details><summary>Where does the music come from?</summary><p>Use a file you picked yourself. The app does not include or download copyrighted songs on its own. <code>fetch_music</code> fetches a URL you chose, for personal use.</p></details><details><summary>Why can't I see the drop of a recommended song yet?</summary><p>Chart APIs give no audio, so the drop position and "shorts fit" appear after the song is downloaded and analysed.</p></details><details><summary>Where does the channel name on the video come from?</summary><p>From the YouTube channel you connect. Until then no channel is drawn.</p></details><details><summary>Where are the settings?</summary><p>In <code>%APPDATA%\pro-pog-maker\config.json</code>, created by the app. Game presets live in <code>presets/*.json</code>.</p></details><details><summary>Can an agent publish a video publicly?</summary><p>Uploads are a dry run and private by default. Public needs <code>--yes-public</code> or <code>confirm_public</code>. See the <a href="https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md">agent guide</a>.</p></details></div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img width="40" height="40" src="img/mark.svg" alt="">PRO-POG-MAKER</a>
+    <a href="https://github.com/Cassiiopeia/pro-pog-maker">Source</a><a href="https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md">Docs</a><a href="https://github.com/Cassiiopeia/pro-pog-maker/releases">Releases</a><a href="https://github.com/Cassiiopeia/pro-pog-maker/blob/main/CONTRIBUTING.md">Contributing</a><a href="https://github.com/Cassiiopeia/pro-pog-maker/issues">Issues</a>
+    <a href="#top">Back to top ↑</a>
+    <small>Code under the MIT License. Sources of bundled code, fonts and icons are in THIRD_PARTY.md. Made by @Cassiiopeia.</small>
+  </div>
+</footer>
+<script>
+  // 고른 탭의 명령만 보이고, 복사도 보이는 그 명령만 한다.
+  for (const step of document.querySelectorAll('#start li')) {
+    const button = step.querySelector('.command button');
+    if (!button) continue;
+    const status = step.querySelector('[role=status]');
+    const visible = () => {
+      const picked = step.querySelector('input:checked');
+      return step.querySelector(`code[data-tab="${picked ? picked.value : 0}"]`);
+    };
+    const show = () => step.querySelectorAll('.command code').forEach(code => code.hidden = code !== visible());
+    show();
+    step.addEventListener('change', () => { show(); status.textContent = ''; });
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(visible().innerText); status.textContent = "Copied."; }
+      catch { status.textContent = "Could not copy. Please select it yourself."; }
+    });
+  }
+  // 글은 숨기지 않고, 카드가 처음 보일 때만 살짝 내려앉는다.
+  if ('IntersectionObserver' in window) {
+    const land = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('land'); land.unobserve(entry.target); }
+    }, {threshold: 0.25});
+    document.querySelectorAll('.quote, .card').forEach(item => land.observe(item));
+  }
+</script>
+</body>
+</html>

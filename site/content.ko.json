@@ -1,0 +1,107 @@
+{
+  "lang": "ko",
+  "page": "index.html",
+  "title": "PRO-POG-MAKER: 게임 클립을 넣으면 킬이 비트드랍에 떨어지는 쇼츠로",
+  "description": "SteelSeries GG Moments 클립에서 킬을 찾고 고른 곡의 드랍을 찾아, 둘이 같은 프레임에 만나는 1080×1920 쇼츠를 만드는 데스크톱 앱과 에이전트 도구",
+  "brand": "PRO-POG-MAKER",
+  "mark": "P",
+  "accent": "#c92a2a", "accent_deep": "#a51d1d", "tint": "#fde4e4", "ring": "#fbd2d2",
+  "repo_url": "https://github.com/Cassiiopeia/pro-pog-maker",
+  "skip": "본문으로 건너뛰기",
+  "nav_label": "페이지 안 이동", "links_label": "다른 페이지",
+  "nav": {"features": "특징", "start": "시작하기", "styles": "스타일", "faq": "질문"},
+  "docs": {"label": "문서", "href": "https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md"},
+  "other": {"href": "en.html", "lang": "en", "name": "English"},
+  "alternates": [{"lang": "ko", "href": "https://cassiiopeia.github.io/pro-pog-maker/"}, {"lang": "en", "href": "https://cassiiopeia.github.io/pro-pog-maker/en.html"}],
+  "hero": {
+    "tag": "게임 클립 → 9:16 쇼츠",
+    "h1_1": "킬은",
+    "h1_em": "비트드랍에",
+    "h1_3": "정확히",
+    "lead": "게임 클립을 넣고 곡을 고르면, 킬과 드랍이 같은 프레임에 만나는 1080×1920 쇼츠가 나옵니다. 사람은 결정과 간단한 보정만 하고, 나머지는 에이전트(MCP/CLI)가 같은 프로젝트 파일에서 합니다.",
+    "cta": "Windows 버전 받기", "cta_href": "https://github.com/Cassiiopeia/pro-pog-maker/releases/latest",
+    "second": "에이전트 가이드 보기", "second_href": "https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md"
+  },
+  "card": {"title": "terminal", "lines": [
+    "{m}# 클립 하나, 곡 하나, 스타일 하나{/m}",
+    "pro-pog-maker {a}make{/a} clip.mp4 \\",
+    "  --music song.mp3 \\",
+    "  --style {a}B{/a} --out short.mp4"
+  ]},
+  "output": {"title": "timeline", "lines": [
+    "hook ► rewind ► build-up",
+    "  ► {a}DROP = kill{/a} ► tail",
+    "{g}kill_frame_error < 0.02 s{/g}",
+    "{m}→ ffmpeg → 1080×1920 mp4{/m}"
+  ]},
+  "quote": "앱 화면, CLI, MCP가 모두 같은 코어 API를 프로젝트 파일 하나 위에서 부릅니다.",
+  "features": {
+    "title": "결정은 사람이, 맞추는 건 도구가",
+    "lead": "클립 분석, 드랍 정렬, 렌더, 업로드 준비까지 한 프로젝트 파일 위에서 이어집니다.",
+    "items": [
+      {"h": "클립에서 킬 찾기", "p": "GG Moments 메타(<code>STEELSERIES_META*</code>)에서 KILL, DEATH, trigger를 읽습니다. 태그가 없는 클립은 오디오 피크로 하이라이트를 추정합니다."},
+      {"h": "킬을 드랍 비트에", "p": "librosa로 비트와 드랍을 찾고 기준 킬을 드랍 비트에 놓습니다. 약 한 프레임, 테스트 기준 오차 0.02초 미만이고, 첫 1초 훅 다음 되감기, 3초 안에 첫 비트가 옵니다."},
+      {"h": "스타일 3종과 레이아웃", "p": "<b>A</b> 드랍싱크, <b>B</b> 위기→반전, <b>C</b> 스피드램프 POG. 레이아웃은 채널 템플릿, 블러 배경, 꽉찬 크롭 중에서 고릅니다."},
+      {"h": "곡과 제목 추천", "p": "스타일, 길이(25–38초가 잘 맞음), 제목을 제안합니다. 음원은 차트 추천과 용도별 검색(매드무비, 킥, phonk, 유행)으로 찾고, 분석 뒤 <code>kick_strength</code>와 <code>shorts_fit</code>을 보여 줍니다."},
+      {"h": "사람 보정은 잠금", "p": "UI에서 바꾼 값은 자동으로 잠기고, 에이전트가 다시 맞춰도 덮어쓰지 않습니다. 변경 이력, 되돌리기, 요청 큐, 제안 카드, 질문 카드로 사람과 에이전트가 이어집니다."},
+      {"h": "에이전트와 YouTube", "p": "MCP 서버나 CLI로 에이전트가 같은 작업을 합니다. YouTube는 앱에서 버튼 한 번으로 연결하고, 업로드는 기본 비공개(private)입니다."}
+    ]
+  },
+  "start": {
+    "title": "시작하기",
+    "lead": "최신 버전은 <a href=\"https://github.com/Cassiiopeia/pro-pog-maker/releases/latest\">Releases</a>에서 확인하세요. 바뀐 내용은 <a href=\"https://github.com/Cassiiopeia/pro-pog-maker/blob/main/CHANGELOG.md\">버전 기록</a>에 있습니다.",
+    "steps": [
+      {"h": "Windows는 받아서 바로", "p": "<a href=\"https://github.com/Cassiiopeia/pro-pog-maker/releases/latest\">Releases</a>에서 <code>PRO-POG-MAKER-win64-vX.Y.Z.zip</code>을 받아 풀고 <code>PRO-POG-MAKER.exe</code>를 실행합니다. ffmpeg가 들어 있습니다."},
+      {"h": "소스로 설치합니다", "p": "Python 3.10 이상과 <code>PATH</code>에 있는 ffmpeg가 필요합니다. <code>doctor</code> 명령은 쓰게 될 ffmpeg와 인코더를 보여 줍니다.", "tabs": [
+        {"label": "설치", "code": "pip install -e \".[all]\""},
+        {"label": "점검", "code": "pro-pog-maker doctor"}
+      ]},
+      {"h": "클립과 곡을 넣습니다", "p": "데스크톱 앱에서 클립과 곡을 고르거나, 한 줄로 바로 렌더합니다.", "tabs": [
+        {"label": "데스크톱 앱", "code": "pro-pog-maker ui"},
+        {"label": "한 번에 렌더", "code": "pro-pog-maker make clip.mp4 --music song.mp3 --style B --out short.mp4"},
+        {"label": "테스트 음원", "code": "pro-pog-maker demo-music demo.wav"}
+      ]},
+      {"h": "에이전트를 붙입니다", "p": "도구 목록, 상태 스키마, 협업 흐름은 <a href=\"https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md\">에이전트 가이드</a>에 있습니다.", "tabs": [
+        {"label": "MCP", "code": "claude mcp add pro-pog-maker -- python -m pro_pog_maker.agent.mcp_server"},
+        {"label": "스킬", "code": "cp -r skills/pro-pog-maker ~/.claude/skills/"}
+      ]}
+    ]
+  },
+  "table": {
+    "id": "styles",
+    "title": "스타일과 결과물",
+    "lead": "스타일을 고르면 플래너가 훅, 되감기, 빌드업, 드랍, 마무리 순서로 타임라인을 짭니다.",
+    "head": ["항목", "내용"],
+    "rows": [
+      ["스타일 A", "드랍싱크", "ac"],
+      ["스타일 B", "위기→반전", "ac"],
+      ["스타일 C", "스피드램프 POG", "ac"],
+      ["권장 길이", "25–38초", "ok"],
+      ["출력", "1080×1920 mp4", "ok"],
+      ["YouTube 업로드", "기본 비공개(private)", "ok"],
+      ["게임 소리 믹싱, 자막, 여러 클립 편집", "아직 없음", "warn"]
+    ],
+    "note": "결과물 예시는 README 맨 위 <a href=\"https://github.com/Cassiiopeia/pro-pog-maker#readme\">데모 GIF</a>에서 볼 수 있습니다 (스타일 C, 소리 없음)."
+  },
+  "faq": {
+    "title": "자주 묻는 질문",
+    "items": [
+      {"q": "GG Moments 클립이 아니어도 되나요?", "a": "어떤 게임 클립이든 됩니다. GG Moments 메타가 있으면 KILL, DEATH 시점을 읽고, 없으면 오디오 피크로 하이라이트를 추정합니다."},
+      {"q": "음악은 어디서 가져오나요?", "a": "직접 고른 파일을 쓰세요. 앱은 저작권 곡을 포함하거나 자동으로 내려받지 않습니다. <code>fetch_music</code>은 사용자가 고른 URL을 개인 용도로 받을 때 씁니다."},
+      {"q": "추천 곡의 드랍 위치가 바로 안 보여요.", "a": "차트 API는 오디오를 주지 않습니다. 곡을 내려받아 분석한 뒤에 드랍 위치와 <code>shorts_fit</code>이 나타납니다."},
+      {"q": "영상에 찍히는 채널 이름은 어디서 오나요?", "a": "연결한 YouTube 채널의 이름과 @핸들을 씁니다. 연결 전에는 채널 표기를 그리지 않습니다."},
+      {"q": "설정은 어디에 저장되나요?", "a": "<code>%APPDATA%\\pro-pog-maker\\config.json</code>에 저장됩니다(앱이 만듭니다). 게임 프리셋은 <code>presets/*.json</code>에 있습니다."},
+      {"q": "에이전트가 영상을 공개로 올릴 수 있나요?", "a": "업로드는 기본 dry-run, 기본 비공개입니다. 공개(public)는 <code>--yes-public</code>이나 <code>confirm_public</code>이 있을 때만 됩니다. 자세한 건 <a href=\"https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md\">에이전트 가이드</a>를 보세요."}
+    ]
+  },
+  "links": [
+    {"label": "소스", "href": "https://github.com/Cassiiopeia/pro-pog-maker"},
+    {"label": "문서", "href": "https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md"},
+    {"label": "릴리스", "href": "https://github.com/Cassiiopeia/pro-pog-maker/releases"},
+    {"label": "기여하기", "href": "https://github.com/Cassiiopeia/pro-pog-maker/blob/main/CONTRIBUTING.md"},
+    {"label": "이슈", "href": "https://github.com/Cassiiopeia/pro-pog-maker/issues"}
+  ],
+  "back_top": "맨 위로",
+  "footnote": "코드는 MIT License. 가져온 코드, 폰트, 아이콘 출처는 저장소의 THIRD_PARTY.md에 있습니다. 만든 사람 @Cassiiopeia.",
+  "choose": "형식 고르기", "copy": "복사", "copied": "복사했어요.", "copy_failed": "복사하지 못했어요. 직접 선택해 주세요."
+}

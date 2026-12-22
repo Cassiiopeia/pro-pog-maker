@@ -11,7 +11,7 @@
 <p align="center"><img src="docs/media/demo.gif" width="270" alt="Demo: a League of Legends multikill cut so the kills hit the drop (style C, speed-ramp)"></p>
 <p align="center"><sub>Demo output, style C (speed-ramp POG), around the drop. The GIF is silent; the real output carries the song.</sub></p>
 
-[English](#english) · [한국어](#한국어) · [Download (Windows)](https://github.com/Cassiiopeia/pro-pog-maker/releases/latest) · [Agent guide](docs/agent.md) · [Contributing](CONTRIBUTING.md)
+[English](#english) · [한국어](#한국어) · [Website](https://cassiiopeia.github.io/pro-pog-maker/) · [Download (Windows)](https://github.com/Cassiiopeia/pro-pog-maker/releases/latest) · [Agent guide](docs/agent.md) · [Contributing](CONTRIBUTING.md)
 
 ---
 

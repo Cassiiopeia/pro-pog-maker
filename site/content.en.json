@@ -1,0 +1,107 @@
+{
+  "lang": "en",
+  "page": "en.html",
+  "title": "PRO-POG-MAKER: game clip in, 9:16 Short out, kill on the beat drop",
+  "description": "A desktop app and agent tools that read a game clip, find the kill and the drop of a song you pick, and render a 1080×1920 Short where the two meet on the same frame",
+  "brand": "PRO-POG-MAKER",
+  "mark": "P",
+  "accent": "#c92a2a", "accent_deep": "#a51d1d", "tint": "#fde4e4", "ring": "#fbd2d2",
+  "repo_url": "https://github.com/Cassiiopeia/pro-pog-maker",
+  "skip": "Skip to content",
+  "nav_label": "On this page", "links_label": "Other pages",
+  "nav": {"features": "Features", "start": "Get started", "styles": "Styles", "faq": "FAQ"},
+  "docs": {"label": "Docs", "href": "https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md"},
+  "other": {"href": "./", "lang": "ko", "name": "한국어"},
+  "alternates": [{"lang": "ko", "href": "https://cassiiopeia.github.io/pro-pog-maker/"}, {"lang": "en", "href": "https://cassiiopeia.github.io/pro-pog-maker/en.html"}],
+  "hero": {
+    "tag": "Game clip to 9:16 Short",
+    "h1_1": "The kill lands",
+    "h1_em": "on the drop",
+    "h1_3": "exactly",
+    "lead": "Drop in a game clip, pick a song, and get a 1080×1920 Short where the kill and the drop meet on the same frame. You make the decisions and small fixes in a desktop app; an agent (MCP server or CLI) does the rest on the same project file.",
+    "cta": "Download for Windows", "cta_href": "https://github.com/Cassiiopeia/pro-pog-maker/releases/latest",
+    "second": "Read the agent guide", "second_href": "https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md"
+  },
+  "card": {"title": "terminal", "lines": [
+    "{m}# one clip, one song, one style{/m}",
+    "pro-pog-maker {a}make{/a} clip.mp4 \\",
+    "  --music song.mp3 \\",
+    "  --style {a}B{/a} --out short.mp4"
+  ]},
+  "output": {"title": "timeline", "lines": [
+    "hook ► rewind ► build-up",
+    "  ► {a}DROP = kill{/a} ► tail",
+    "{g}kill_frame_error < 0.02 s{/g}",
+    "{m}→ ffmpeg → 1080×1920 mp4{/m}"
+  ]},
+  "quote": "The UI, the CLI and MCP all call the same core API on one project file.",
+  "features": {
+    "title": "You decide, it lines things up",
+    "lead": "Clip analysis, drop sync, rendering and upload prep all happen on one project file.",
+    "items": [
+      {"h": "Finds the kill", "p": "Reads KILL and DEATH events and the trigger from GG Moments metadata (<code>STEELSERIES_META*</code>). Without tags it estimates the highlight from the audio."},
+      {"h": "Kill on the drop beat", "p": "Detects beats and drops with librosa and puts the anchor kill on the drop beat, to about one frame. <code>kill_frame_error</code> stays under 0.02 s on a 128 bpm grid in the tests."},
+      {"h": "Three styles, three layouts", "p": "<b>A</b> drop sync, <b>B</b> near-death comeback, <b>C</b> speed-ramp POG. Layouts: channel template, blurred background or full crop."},
+      {"h": "Songs and titles suggested", "p": "Suggests style, length (25–38 s works best) and titles, and recommends trending songs. After a song is analysed you see <code>kick_strength</code> and <code>shorts_fit</code>."},
+      {"h": "Your edits stay locked", "p": "Values you change in the UI are locked: agent re-syncs never overwrite them. History, undo, a request queue and suggestion cards connect you and the agent."},
+      {"h": "Agents and YouTube", "p": "An agent does the same work through the MCP server or the CLI. YouTube connects with one button in the app, and uploads are <b>private</b> by default."}
+    ]
+  },
+  "start": {
+    "title": "Get started",
+    "lead": "Find the latest version on <a href=\"https://github.com/Cassiiopeia/pro-pog-maker/releases/latest\">Releases</a>. What changed is in the <a href=\"https://github.com/Cassiiopeia/pro-pog-maker/blob/main/CHANGELOG.md\">changelog</a>.",
+    "steps": [
+      {"h": "On Windows, download and run", "p": "Download <code>PRO-POG-MAKER-win64-vX.Y.Z.zip</code> from <a href=\"https://github.com/Cassiiopeia/pro-pog-maker/releases/latest\">Releases</a>, unzip it and run <code>PRO-POG-MAKER.exe</code>. ffmpeg is included."},
+      {"h": "Or install from source", "p": "Needs Python 3.10+ and ffmpeg on <code>PATH</code>. The <code>doctor</code> command shows which ffmpeg and encoder will be used.", "tabs": [
+        {"label": "Install", "code": "pip install -e \".[all]\""},
+        {"label": "Check", "code": "pro-pog-maker doctor"}
+      ]},
+      {"h": "Add a clip and a song", "p": "Pick them in the desktop app, or render in one line.", "tabs": [
+        {"label": "Desktop app", "code": "pro-pog-maker ui"},
+        {"label": "One-shot render", "code": "pro-pog-maker make clip.mp4 --music song.mp3 --style B --out short.mp4"},
+        {"label": "Test track", "code": "pro-pog-maker demo-music demo.wav"}
+      ]},
+      {"h": "Connect an agent", "p": "Tool list, state schema and the collaboration loop are in the <a href=\"https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md\">agent guide</a>.", "tabs": [
+        {"label": "MCP", "code": "claude mcp add pro-pog-maker -- python -m pro_pog_maker.agent.mcp_server"},
+        {"label": "Skill", "code": "cp -r skills/pro-pog-maker ~/.claude/skills/"}
+      ]}
+    ]
+  },
+  "table": {
+    "id": "styles",
+    "title": "Styles and output",
+    "lead": "Pick a style and the planner builds the timeline: hook, rewind, build-up, drop, tail.",
+    "head": ["Item", "What you get"],
+    "rows": [
+      ["Style A", "Drop sync", "ac"],
+      ["Style B", "Near-death comeback", "ac"],
+      ["Style C", "Speed-ramp POG", "ac"],
+      ["Best length", "25–38 s", "ok"],
+      ["Output", "1080×1920 mp4", "ok"],
+      ["YouTube upload", "Private by default", "ok"],
+      ["Game-sound mixing, subtitles, multi-clip edits", "Not yet", "warn"]
+    ],
+    "note": "See a sample in the <a href=\"https://github.com/Cassiiopeia/pro-pog-maker#readme\">demo GIF</a> at the top of the README (style C, silent)."
+  },
+  "faq": {
+    "title": "Questions",
+    "items": [
+      {"q": "Does it need GG Moments clips?", "a": "Any game clip works. With GG Moments metadata it reads the KILL and DEATH times; without tags it estimates the highlight from the audio."},
+      {"q": "Where does the music come from?", "a": "Use a file you picked yourself. The app does not include or download copyrighted songs on its own. <code>fetch_music</code> fetches a URL you chose, for personal use."},
+      {"q": "Why can't I see the drop of a recommended song yet?", "a": "Chart APIs give no audio, so the drop position and \"shorts fit\" appear after the song is downloaded and analysed."},
+      {"q": "Where does the channel name on the video come from?", "a": "From the YouTube channel you connect. Until then no channel is drawn."},
+      {"q": "Where are the settings?", "a": "In <code>%APPDATA%\\pro-pog-maker\\config.json</code>, created by the app. Game presets live in <code>presets/*.json</code>."},
+      {"q": "Can an agent publish a video publicly?", "a": "Uploads are a dry run and private by default. Public needs <code>--yes-public</code> or <code>confirm_public</code>. See the <a href=\"https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md\">agent guide</a>."}
+    ]
+  },
+  "links": [
+    {"label": "Source", "href": "https://github.com/Cassiiopeia/pro-pog-maker"},
+    {"label": "Docs", "href": "https://github.com/Cassiiopeia/pro-pog-maker/blob/main/docs/agent.md"},
+    {"label": "Releases", "href": "https://github.com/Cassiiopeia/pro-pog-maker/releases"},
+    {"label": "Contributing", "href": "https://github.com/Cassiiopeia/pro-pog-maker/blob/main/CONTRIBUTING.md"},
+    {"label": "Issues", "href": "https://github.com/Cassiiopeia/pro-pog-maker/issues"}
+  ],
+  "back_top": "Back to top",
+  "footnote": "Code under the MIT License. Sources of bundled code, fonts and icons are in THIRD_PARTY.md. Made by @Cassiiopeia.",
+  "choose": "Pick a format", "copy": "Copy", "copied": "Copied.", "copy_failed": "Could not copy. Please select it yourself."
+}

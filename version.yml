@@ -51,14 +51,16 @@ metadata:
   default_branch: "main"
   development_branch: "develop"
   deploy_branch: "develop"   # old name of development_branch, kept equal for older skills
+  release_branch: "deploy"   # branch that deploys; equal to default_branch = development branch flow
   integrated_from: "projectops"
   integration_date: "2026-12-06"
   template:
     source: "projectops"
-    version: "4.132.1"
+    version: "4.211.0"
+    full_version: "4.132.1"
     mode: "full"   # install scope (full/version/workflows), used when re-running update mode
     integrated_date: "2026-12-06"
-    last_update_date: "2026-12-06"
+    last_update_date: "2026-12-26"
     options:
       intent: "app"   # project kind (app/library/both/none/manual), drives the deploy questions
       deploy: "none"
